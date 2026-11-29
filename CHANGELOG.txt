@@ -1,3 +1,9 @@
+v1.2.3
+
+- Add thousands separators to sell and buy count labels.
+
+----------------------------------------
+
 v1.2.2
 
 더미 제

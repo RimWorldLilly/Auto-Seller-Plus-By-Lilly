@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
@@ -568,10 +569,11 @@ internal static class AutoSellerPlusRuleRowLabelPatch
     {
         if (rule is ASRule autoSellRule)
         {
-            return $"{rule} ( {autoSellRule.SellCount} / {autoSellRule.BuyPoint} )";
+            string sellCount = autoSellRule.SellCount.ToString("N0", CultureInfo.InvariantCulture);
+            string buyPoint = autoSellRule.BuyPoint.ToString("N0", CultureInfo.InvariantCulture);
+            return $"{rule} ( {sellCount} / {buyPoint} )";
         }
 
         return rule?.ToString() ?? string.Empty;
     }
 }
-
