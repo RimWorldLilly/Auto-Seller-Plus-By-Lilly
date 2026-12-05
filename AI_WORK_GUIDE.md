@@ -10,7 +10,7 @@
 - Package ID: `lilly.autosellerplus`
 - 어셈블리: `AutoSellerPlusByLilly.dll`
 - 루트 네임스페이스: `AutoSellerPlusByLilly`
-- 현재 모드 버전: `1.2.10`
+- 현재 모드 버전: `1.2.11`
 - 대상 프레임워크: `net10.0`
 - Harmony ID: `lilly.autosellerplus`
 
@@ -55,7 +55,7 @@ Build.bat
 | 파일 | 역할 |
 |---|---|
 | `Source/AutoSellerPlus.cs` | 모드 진입점, Harmony 패치 등록, 규칙 프리셋 저장/불러오기 UI, 규칙 이름 및 수량 표시 |
-| `Source/AutoSellerPlusRecovery.cs` | 설정 저장, Auto Seller 정착지/규칙 탭 복구, 창 그리기 안전 처리 |
+| `Source/AutoSellerPlusRecovery.cs` | 설정 저장/표시, Auto Seller 정착지/규칙 탭 복구, 창 그리기 안전 처리 |
 | `Source/AutoSellerPlusDiagnostics.cs` | Auto Seller가 `ASBindFail`을 기록할 때 상세 리플렉션/어셈블리 진단 |
 | `Source/AutoSellerPlusDynamicTradeBindingFix.cs` | Dynamic Trade Interface 중복 창 바인딩 및 누락된 PostOpen 타깃 방어 |
 | `Source/RWAutoSellCategoryCleanup.cs` | 저장 데이터와 카테고리 선택 UI의 오래된 ThingCategoryDef 참조 정리 |
