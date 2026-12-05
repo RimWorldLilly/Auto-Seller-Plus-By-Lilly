@@ -10,7 +10,7 @@
 - Package ID: `lilly.autosellerplus`
 - 어셈블리: `AutoSellerPlusByLilly.dll`
 - 루트 네임스페이스: `AutoSellerPlusByLilly`
-- 현재 모드 버전: `1.2.7`
+- 현재 모드 버전: `1.2.8`
 - 대상 프레임워크: `net10.0`
 - Harmony ID: `lilly.autosellerplus`
 
@@ -109,13 +109,16 @@ Auto Seller Plus의 복구 패치:
 |---|---|---|
 | `AutoSellerPlusSafeAutoSellInitializationPatch` | `InitDia` | 정착지 탭을 안전하게 만들고 선택 정착지를 설정 |
 | `AutoSellerPlusSettlementRuleTabsPatch` | `RefreshCurrent` | 선택한 정착지에 실제 존재하는 규칙 구성 요소만 탭으로 생성 |
-| `AutoSellerPlusSafeChangeListPatch` | `ChangeList` | 누락된 구성 요소를 목록 생성자에 전달하지 않음 |
-| `AutoSellerPlusSafeWindowContentsPatch` | `DoWindowContents` | 탭과 상단 버튼을 그리고 누락된 목록을 다시 생성; 예외 시 안내와 로그 표시 |
+| `AutoSellerPlusSafeChangeListPatch` | `ChangeList` | 현재 선택 지도 기준 규칙 유형 목록으로 목록을 만들고 누락된 구성 요소를 생성자에 전달하지 않음 |
+| `AutoSellerPlusSafeTopButtonBarPatch` | `TopButtonBar` | 복구된 규칙 유형 목록으로 생성/가져오기/설정/추가 창 버튼을 안전하게 표시 |
+| `AutoSellerPlusSafeWindowContentsPatch` | `DoWindowContents` | 사용 가능한 탭을 그리고 목록을 상단 버튼보다 먼저 생성; 예외 시 안내와 로그 표시 |
 | `AutoSellerPlusSafeDoTabPatch` | `DoTab` | null 목록을 그리지 않도록 방어 |
 
-규칙 탭의 `ASTab.Index`는 `ASLibMod.GetBaseRules`의 원래 인덱스와 연결됩니다. 정렬은 `Priority`와 원래 인덱스를 사용하므로 우선순위가 중복되어도 정렬 목록 키 충돌이 발생하지 않습니다.
+규칙 탭의 `ASTab.Index`는 `AutoSellerPlusWindowAccess.GetRuleTypes(map)`가 반환하는 정규화된 유형 목록의 인덱스입니다. 이 목록은 `ASLibMod.GetBaseRules`를 중복 제거한 뒤, 해당 지도에 `ASMapComp`가 존재하지만 공용 목록에서 누락된 경우 `ASMapComp`를 끝에 추가합니다. 탭 정렬은 `Priority`와 정규화된 목록 인덱스를 사용하므로 우선순위가 중복되어도 정렬 목록 키 충돌이 발생하지 않습니다.
 
-정착지를 바꾸면 해당 정착지의 구성 요소를 다시 검색해야 합니다. 다른 정착지에만 있는 규칙 유형을 선택된 정착지의 탭에 남겨 두지 않습니다.
+`ASMapComp`는 Auto Seller 기본 정착지 거래 규칙과 맵 동작 설정(`OptionName`, `OptionsWindow`)을 제공하는 지도 구성 요소입니다. 따라서 일부 확장 규칙 구성 요소가 사라져도 `ASMapComp`가 있으면 기본 거래 탭과 설정 버튼을 유지해야 합니다.
+
+정착지를 바꾸면 해당 정착지의 구성 요소를 다시 검색합니다. 다른 정착지에만 있는 규칙 유형은 현재 정착지 탭에 표시하지 않지만, 현재 지도에 남아 있는 다른 규칙 유형은 계속 표시합니다.
 
 창 그리기 예외는 다음 로그 접두어로 확인합니다.
 
@@ -127,9 +130,9 @@ Auto Seller Plus의 복구 패치:
 
 특정 정착지에 구성 요소가 없으면 다음 로그를 확인합니다.
 
-`[Auto Seller Plus] Rebuilt Auto Seller rule tabs for settlement tile ...: <count>/<total> components.`
+`[Auto Seller Plus] Rebuilt Auto Seller rule tabs for settlement tile ...: <count>/<total> available registered components. Types: ...`
 
-여기서 실제 탭 개수가 0이면 Auto Seller가 해당 지도에 구성 요소를 제공하지 않은 상태입니다. 이 경우 UI만 강제로 그리도록 바꾸지 말고 Auto Seller의 맵 컴포넌트 등록과 저장된 맵의 상태를 먼저 확인합니다.
+탭 개수가 0이면 로그에 출력된 등록 유형과 `ASMapComp present` 값을 함께 확인합니다. 기존 규칙이 저장된 세이브에서 `ASMapComp present: true`인데 탭 수가 0이면 복구 코드가 놓친 유형/인덱스 문제가 있는 것이므로, 저장된 규칙을 초기화하거나 삭제하지 말고 로그와 `Map.GetComponent` 결과를 먼저 조사합니다. `ASMapComp present: false`라면 선택 지도의 맵 구성 요소 또는 세이브 로딩 상태를 조사합니다.
 
 ## 6. Auto Seller 창 바인딩 및 Dynamic Trade Interface
 
@@ -159,8 +162,9 @@ Auto Seller 필터 라이브러리가 `Log.Message("ASBindFail")`을 기록할 �
 
 ## 8. 현재 알려진 상태
 
-- 현재 메타데이터 버전은 1.2.7입니다.
+- 현재 메타데이터 버전은 1.2.8입니다.
 - 1.2.7에는 선택 정착지별 규칙 탭 재구성, 그리기 중 목록 복구, 렌더링 예외 안내 및 초기화 상태 로그가 포함됩니다.
+- 1.2.8에는 `ASMapComp` 기본 거래 탭 fallback, 부분 규칙 누락 시 남은 목록/상단 버튼 유지, 목록 생성 후 상단 버튼 그리기, 등록 유형 진단이 포함됩니다.
 - Dynamic Trade Interface의 중복 일반 등록을 차단하는 경고가 기록된 것은 수정 코드가 해당 일반 등록 항목을 발견했다는 뜻입니다. Auto Seller 초기화 전체 성공을 증명하지는 않습니다.
 - 이 저장소 변경 내용은 실제 사용자의 로컬 RimWorld 환경에서 빌드·실행 검증되었다고 확인되지 않았습니다. 다음 작업자는 반드시 빌드와 런타임 테스트 결과를 따로 기록해야 합니다.
 
