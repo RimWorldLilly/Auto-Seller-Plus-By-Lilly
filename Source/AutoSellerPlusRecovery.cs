@@ -1003,7 +1003,7 @@ internal static class AutoSellerPlusMapBehaviourDefaults
         public string Id { get; }
         public string TranslationKey { get; }
         public string FallbackLabel { get; }
-        public string[] Aliases { get; }
+        public string MemberName { get; }
         public string DefaultValue { get; }
         public bool IsNumeric { get; }
 
@@ -1013,14 +1013,14 @@ internal static class AutoSellerPlusMapBehaviourDefaults
             string fallbackLabel,
             string defaultValue,
             bool isNumeric,
-            params string[] aliases)
+            string memberName)
         {
             Id = id;
             TranslationKey = translationKey;
             FallbackLabel = fallbackLabel;
             DefaultValue = defaultValue;
             IsNumeric = isNumeric;
-            Aliases = aliases;
+            MemberName = memberName;
         }
     }
 
@@ -1038,28 +1038,19 @@ internal static class AutoSellerPlusMapBehaviourDefaults
 
     private static readonly Option[] options =
     {
-        new("Stacktoggle", "RWAutoSell.Stacktoggle", "스택 단위 판매 동작 개선", "true", false,
-            "stacktoggle", "improvedstack", "stackable"),
-        new("AIToggle", "RWAutoSell.AIToggle", "AI에 위임", "true", false,
-            "aitog", "aitrading", "aiselling"),
-        new("Allowpartial", "RWAutoSell.Allowpartial", "개별 거래 허용", "false", false,
-            "allowpartial", "partialtrade"),
-        new("IncludeUnavailable", "RWAutoSell.IncludeUnavailable", "사용 불가 물품 포함", "false", false,
-            "includeunavailable", "unavailableitems"),
-        new("Repitition", "RWAutoSell.Repitition", "반복 횟수", "2", true,
-            "repitition", "repetition", "repeatcount", "repetitions"),
-        new("Prefered", "RWAutoSell.Prefered", "우선 협상자", "false", false,
-            "prefered", "preferred", "prefernegotiator"),
-        new("WardenSet", "RWAutoSell.WardenSet", "간수 작업 지정", "false", false,
-            "wardenset", "iswarden", "warden"),
-        new("HasPermits", "RWAutoSell.HasPermits", "작위 허가 보유", "false", false,
-            "haspermits", "titlepermits", "permits"),
-        new("IncEqip", "RWAutoSell.IncEqip", "장착 물품 포함", "false", false,
-            "inceqip", "incequip", "includeequipped", "equippeditems"),
-        new("IncInv", "RWAutoSell.IncInv", "소지품 포함", "false", false,
-            "incinv", "includeinventory", "inventoryitems"),
-        new("AltShop", "RWAutoSell.AltShop", "대체 쇼핑 목록 동작", "false", false,
-            "altshop", "alternateshop", "alternateshopping")
+        // Exact public fields declared by Auto Seller's ASMapSettingComp.
+        // Translation keys are labels only; they are not used to guess member names.
+        new("Stacktoggle", "RWAutoSell.Stacktoggle", "스택 단위 판매 동작 개선", "true", false, "ASStackBeh"),
+        new("AIToggle", "RWAutoSell.AIToggle", "AI에 위임", "false", false, "ASAITog"),
+        new("NotifyZeroTrades", "RWAutoSell.NotifyZeroTrades", "AI 거래 가치가 0일 때 알림", "false", false, "NotifyZeroTrades"),
+        new("NotifyTrades", "RWAutoSell.NotifyTrades", "AI 거래 알림", "true", false, "NotifyTrades"),
+        new("Allowpartial", "RWAutoSell.Allowpartial", "개별 거래 허용", "true", false, "ASPartTrade"),
+        new("IncludeUnavailable", "RWAutoSell.IncludeUnavailable", "사용 불가 물품 포함", "false", false, "IncludeUnavalible"),
+        new("IncEqip", "RWAutoSell.IncEqip", "장착 물품 포함", "false", false, "IncEquip"),
+        new("IncInv", "RWAutoSell.IncInv", "소지품 포함", "false", false, "IncInv"),
+        new("AltShop", "RWAutoSell.AltShop", "대체 쇼핑 목록 동작", "false", false, "CustomShopping"),
+        new("PostFractionCheck", "RWAutoSell.PostFractionCheck", "거래 후 수량 검사", "false", false, "FractionCheck"),
+        new("Repitition", "RWAutoSell.Repitition", "반복 횟수", "1", true, "Repitition")
     };
 
     private static readonly Lazy<IReadOnlyList<BoundOption>> boundOptions =
@@ -1107,7 +1098,7 @@ internal static class AutoSellerPlusMapBehaviourDefaults
         y += 52f;
 
         Map? currentMap = Find.CurrentMap;
-        ASMapComp? currentComp = currentMap?.GetComponent<ASMapComp>();
+        ASMapSettingComp? currentSettings = currentMap?.GetComponent<ASMapComp>()?.MSettings;
 
         foreach (BoundOption bound in boundOptions.Value)
         {
@@ -1132,7 +1123,7 @@ internal static class AutoSellerPlusMapBehaviourDefaults
                     option,
                     bound.Member,
                     settings,
-                    currentComp);
+                    currentSettings);
             }
             else
             {
@@ -1142,7 +1133,7 @@ internal static class AutoSellerPlusMapBehaviourDefaults
                     option,
                     bound.Member,
                     settings,
-                    currentComp);
+                    currentSettings);
             }
 
             y += rowHeight;
@@ -1153,29 +1144,35 @@ internal static class AutoSellerPlusMapBehaviourDefaults
 
     internal static void ApplyDefaults(ASMapComp component)
     {
+        ASMapSettingComp targetSettings = component.MSettings;
         foreach (BoundOption bound in boundOptions.Value)
         {
-            if (bound.Member == null ||
-                !AutoSellerPlusMod.Settings.MapBehaviourDefaults.TryGetValue(
-                    bound.Option.Id,
-                    out string? serializedValue))
+            if (bound.Member == null)
             {
                 continue;
             }
+
+            string serializedValue =
+                AutoSellerPlusMod.Settings.MapBehaviourDefaults.TryGetValue(
+                    bound.Option.Id,
+                    out string? storedValue) &&
+                !string.IsNullOrWhiteSpace(storedValue)
+                    ? storedValue
+                    : bound.Option.DefaultValue;
 
             try
             {
                 object? converted = ConvertStoredValue(serializedValue, GetMemberType(bound.Member));
                 if (converted != null)
                 {
-                    SetMemberValue(bound.Member, component, converted);
+                    SetMemberValue(bound.Member, targetSettings, converted);
                 }
             }
             catch (Exception exception)
             {
                 Log.Error(
                     $"[Auto Seller Plus] Could not apply map behaviour default '{bound.Option.Id}' " +
-                    $"to {bound.Member.Name}: {exception}");
+                    $"to ASMapSettingComp.{bound.Option.MemberName}: {exception}");
             }
         }
     }
@@ -1186,11 +1183,11 @@ internal static class AutoSellerPlusMapBehaviourDefaults
         Option option,
         MemberInfo member,
         AutoSellerPlusSettings settings,
-        ASMapComp? currentComp)
+        ASMapSettingComp? currentSettings)
     {
         bool value = TryGetStoredBoolean(settings, option, out bool storedValue)
             ? storedValue
-            : TryReadCurrentValue(member, currentComp, out object? currentValue) &&
+            : TryReadCurrentValue(member, currentSettings, out object? currentValue) &&
               currentValue is bool currentBool
                 ? currentBool
                 : bool.Parse(option.DefaultValue);
@@ -1214,12 +1211,12 @@ internal static class AutoSellerPlusMapBehaviourDefaults
         Option option,
         MemberInfo member,
         AutoSellerPlusSettings settings,
-        ASMapComp? currentComp)
+        ASMapSettingComp? currentSettings)
     {
         Type memberType = GetMemberType(member);
         string value = settings.MapBehaviourDefaults.TryGetValue(option.Id, out string? storedValue)
             ? storedValue
-            : TryReadCurrentValue(member, currentComp, out object? currentValue) && currentValue != null
+            : TryReadCurrentValue(member, currentSettings, out object? currentValue) && currentValue != null
                 ? Convert.ToString(currentValue, System.Globalization.CultureInfo.InvariantCulture) ?? option.DefaultValue
                 : option.DefaultValue;
 
@@ -1263,126 +1260,54 @@ internal static class AutoSellerPlusMapBehaviourDefaults
 
     private static bool TryReadCurrentValue(
         MemberInfo member,
-        ASMapComp? component,
+        ASMapSettingComp? settings,
         out object? value)
     {
         value = null;
-        if (component == null)
+        if (settings == null)
         {
             return false;
         }
 
         try
         {
-            value = GetMemberValue(member, component);
+            value = GetMemberValue(member, settings);
             return value != null;
         }
         catch (Exception exception)
         {
             Log.Warning(
                 $"[Auto Seller Plus] Could not read Auto Seller setting '{member.Name}' " +
-                $"from the current settlement: {exception.Message}");
+                $"from ASMapSettingComp: {exception.Message}");
             return false;
         }
     }
 
     private static IReadOnlyList<BoundOption> ResolveOptions()
     {
-        List<MemberInfo> members = GetInstanceMembers()
-            .Where(member => IsSupportedSettingType(GetMemberType(member)))
-            .ToList();
-
         var result = new List<BoundOption>(options.Length);
         foreach (Option option in options)
         {
-            MemberInfo? member = members
-                .Select(candidate => new
-                {
-                    Member = candidate,
-                    Score = GetMatchScore(candidate.Name, option.Aliases)
-                })
-                .Where(candidate => candidate.Score > 0)
-                .OrderByDescending(candidate => candidate.Score)
-                .Select(candidate => candidate.Member)
-                .FirstOrDefault();
+            FieldInfo? field = typeof(ASMapSettingComp).GetField(
+                option.MemberName,
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+            MemberInfo? member = field != null && IsSupportedSettingType(field.FieldType)
+                ? field
+                : null;
 
             result.Add(new BoundOption(option, member));
         }
 
         string found = string.Join(", ", result
             .Where(entry => entry.Member != null)
-            .Select(entry => $"{entry.Option.Id}={entry.Member!.Name}"));
+            .Select(entry => $"{entry.Option.Id}=ASMapSettingComp.{entry.Option.MemberName}"));
         Log.Message(
             $"[Auto Seller Plus] Resolved {result.Count(entry => entry.Member != null)}/{options.Length} " +
-            $"Auto Seller map behaviour defaults: {found}");
+            $"Auto Seller ASMapSettingComp fields: {found}");
 
         return result;
     }
-
-    private static IEnumerable<MemberInfo> GetInstanceMembers()
-    {
-        for (Type? type = typeof(ASMapComp); type != null; type = type.BaseType)
-        {
-            foreach (FieldInfo field in type.GetFields(
-                         BindingFlags.Instance |
-                         BindingFlags.Public |
-                         BindingFlags.NonPublic |
-                         BindingFlags.DeclaredOnly))
-            {
-                if (!field.IsStatic && !field.IsInitOnly)
-                {
-                    yield return field;
-                }
-            }
-
-            foreach (PropertyInfo property in type.GetProperties(
-                         BindingFlags.Instance |
-                         BindingFlags.Public |
-                         BindingFlags.NonPublic |
-                         BindingFlags.DeclaredOnly))
-            {
-                MethodInfo? getter = property.GetGetMethod(true);
-                MethodInfo? setter = property.GetSetMethod(true);
-                if (getter != null &&
-                    setter != null &&
-                    !getter.IsStatic &&
-                    !setter.IsStatic &&
-                    property.GetIndexParameters().Length == 0)
-                {
-                    yield return property;
-                }
-            }
-        }
-    }
-
-    private static int GetMatchScore(string memberName, IEnumerable<string> aliases)
-    {
-        string normalizedName = Normalize(memberName);
-        int bestScore = 0;
-
-        foreach (string alias in aliases)
-        {
-            string normalizedAlias = Normalize(alias);
-            if (normalizedAlias.Length == 0)
-            {
-                continue;
-            }
-
-            int score = normalizedName.Equals(normalizedAlias, StringComparison.Ordinal)
-                ? 1000
-                : normalizedName.EndsWith(normalizedAlias, StringComparison.Ordinal)
-                    ? 900
-                    : normalizedName.Contains(normalizedAlias, StringComparison.Ordinal)
-                        ? 700
-                        : 0;
-            bestScore = Math.Max(bestScore, score);
-        }
-
-        return bestScore;
-    }
-
-    private static string Normalize(string value) =>
-        new(value.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 
     private static bool IsSupportedSettingType(Type type) =>
         type == typeof(bool) ||
@@ -1467,8 +1392,8 @@ internal static class AutoSellerPlusMapBehaviourDefaults
         if (missingOptionWarnings.Add(option.Id))
         {
             Log.Warning(
-                $"[Auto Seller Plus] Could not find the Auto Seller ASMapComp member for map behaviour option " +
-                $"'{option.Id}'. The option is visible but cannot be applied until the Auto Seller member is mapped.");
+                $"[Auto Seller Plus] Could not find Auto Seller ASMapSettingComp field '{option.MemberName}' " +
+                $"for map behaviour option '{option.Id}'.");
         }
     }
 }
