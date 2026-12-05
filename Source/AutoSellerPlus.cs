@@ -498,49 +498,64 @@ internal sealed class RulePresetLoadDialog : Window
         doCloseX = true;
     }
 
-    public override Vector2 InitialSize => new(520f, 500f);
+    public override Vector2 InitialSize => new(680f, 560f);
 
     public override void DoWindowContents(Rect inRect)
     {
         Widgets.Label(
-            new Rect(0f, 0f, inRect.width, 30f),
+            new Rect(0f, 0f, inRect.width, 28f),
             Translator.Translate("AutoSellerPlus_LoadDialogTitle"));
 
+        // 저장 창의 이름 입력 영역과 같은 위치에 불러오기 옵션을 배치합니다.
         Widgets.CheckboxLabeled(
-            new Rect(0f, 34f, inRect.width, 30f),
+            new Rect(0f, 32f, inRect.width, 34f),
             Translator.Translate("AutoSellerPlus_OverwriteExistingRules").ToString(),
             ref overwriteExistingRules);
 
+        Widgets.Label(
+            new Rect(0f, 72f, inRect.width, 28f),
+            Translator.Translate("AutoSellerPlus_SavedPresets"));
+
+        var listRect = new Rect(0f, 102f, inRect.width, inRect.height - 150f);
         if (presetFiles.Length == 0)
         {
             Widgets.Label(
-                new Rect(0f, 72f, inRect.width, 30f),
+                new Rect(0f, 108f, inRect.width, 30f),
                 Translator.Translate("AutoSellerPlus_NoPresets"));
-            return;
         }
-
-        var listRect = new Rect(0f, 70f, inRect.width, inRect.height - 70f);
-        float rowHeight = 38f;
-        var viewRect = new Rect(0f, 0f, listRect.width - 16f, presetFiles.Length * rowHeight);
-        Widgets.BeginScrollView(listRect, ref scrollPosition, viewRect);
-
-        for (int index = 0; index < presetFiles.Length; index++)
+        else
         {
-            FileInfo file = presetFiles[index];
-            var rowRect = new Rect(0f, index * rowHeight, viewRect.width, rowHeight - 4f);
-            if (Widgets.ButtonText(rowRect, Path.GetFileNameWithoutExtension(file.Name)) &&
-                RulePresetStorage.Load(
-                    file.FullName,
-                    comp,
-                    Path.GetFileNameWithoutExtension(file.Name),
-                    overwriteExistingRules))
+            const float rowHeight = 42f;
+            var viewRect = new Rect(0f, 0f, listRect.width - 16f, presetFiles.Length * rowHeight);
+            Widgets.BeginScrollView(listRect, ref scrollPosition, viewRect);
+
+            for (int index = 0; index < presetFiles.Length; index++)
             {
-                Close();
-                break;
+                FileInfo file = presetFiles[index];
+                var rowRect = new Rect(0f, index * rowHeight, viewRect.width, rowHeight - 4f);
+                if (Widgets.ButtonText(rowRect, Path.GetFileNameWithoutExtension(file.Name)) &&
+                    RulePresetStorage.Load(
+                        file.FullName,
+                        comp,
+                        Path.GetFileNameWithoutExtension(file.Name),
+                        overwriteExistingRules))
+                {
+                    Close();
+                    break;
+                }
             }
+
+            Widgets.EndScrollView();
         }
 
-        Widgets.EndScrollView();
+        float buttonWidth = 120f;
+        float buttonY = inRect.height - 40f;
+        if (Widgets.ButtonText(
+                new Rect(inRect.width - buttonWidth, buttonY, buttonWidth, 35f),
+                Translator.Translate("AutoSellerPlus_Cancel")))
+        {
+            Close();
+        }
     }
 }
 
