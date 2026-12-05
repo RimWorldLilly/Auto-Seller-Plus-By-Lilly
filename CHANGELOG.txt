@@ -1,3 +1,10 @@
+v1.2.5
+
+- Capture detailed diagnostics when Auto Seller logs ASBindFail, including trade-window candidates and reflection type-loader errors.
+- Report Auto Seller window-binding whitelist and registered window state to help identify incompatible mods.
+
+----------------------------------------
+
 v1.2.4
 
 - Rebuild the Auto Sell window safely when maps or rule components differ after loading a save with a changed mod list.
