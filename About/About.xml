@@ -12,7 +12,7 @@ Features:
 - Save, overwrite, delete, and load named rule presets.
 - Append preset rules to the current list or replace the current list.
 - Display sell counts and buy thresholds with thousands separators.
-- Configure the default for sharing settlement settings.
+- Configure the shared-settlement flag and the eleven Auto Seller map behaviour defaults, including AI trading and repetition.
 - Rebuild settlement-specific rule tabs from registered and already-loaded map components.
 - Keep the Auto Seller toolbar and an empty rule-list area available if rule components are missing.
 - Attempt to restore the built-in settlement rule component so new rules can still be created.
@@ -30,7 +30,7 @@ Auto Seller에 규칙 프리셋 관리, 규칙 기준 표시, 정착지 설정 �
 - 규칙 프리셋 저장, 덮어쓰기, 삭제 및 불러오기
 - 기존 규칙에 프리셋 추가 또는 전체 교체
 - 판매 수량과 구매 기준에 천 단위 구분 기호 표시
-- 정착지 설정 공유 기본값 지정
+- 정착지 설정 공유 및 Auto Seller 맵 동작 11개 항목의 기본값 지정
 - 등록 목록 및 실제 지도 구성 요소를 확인해 정착지별 규칙 탭 복구
 - 규칙 구성 요소가 누락되어도 툴바와 빈 규칙 목록 영역 유지
 - 기본 정착지 규칙 구성 요소 복구를 시도해 새 규칙 작성 지원
@@ -54,5 +54,5 @@ Auto Seller에 규칙 프리셋 관리, 규칙 기준 표시, 정착지 설정 �
     <li>Supes.AutoSeller.Core</li>
     <li>brrainz.harmony</li>
   </loadAfter>
-  <modVersion>1.2.11</modVersion>
+  <modVersion>1.2.12</modVersion>
 </ModMetaData>
