@@ -1165,6 +1165,11 @@ internal static class AutoSellerPlusMapBehaviourDefaults
                 object? converted = ConvertStoredValue(serializedValue, GetMemberType(bound.Member));
                 if (converted != null)
                 {
+                    if (bound.Option.Id == "Repitition" && converted is int repetition)
+                    {
+                        converted = Math.Clamp(repetition, 1, 5);
+                    }
+
                     SetMemberValue(bound.Member, targetSettings, converted);
                 }
             }
@@ -1237,6 +1242,11 @@ internal static class AutoSellerPlusMapBehaviourDefaults
 
         if (TryParseNumeric(edited, memberType, out object? parsed) && parsed != null)
         {
+            if (option.Id == "Repitition" && parsed is int repetition)
+            {
+                parsed = Math.Clamp(repetition, 1, 5);
+            }
+
             string normalized = Convert.ToString(parsed, System.Globalization.CultureInfo.InvariantCulture)
                 ?? option.DefaultValue;
             settings.MapBehaviourDefaults[option.Id] = normalized;
@@ -1292,9 +1302,12 @@ internal static class AutoSellerPlusMapBehaviourDefaults
                 option.MemberName,
                 BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 
-            MemberInfo? member = field != null && IsSupportedSettingType(field.FieldType)
-                ? field
-                : null;
+            bool hasExpectedType = field != null &&
+                (option.IsNumeric
+                    ? field.FieldType == typeof(int)
+                    : field.FieldType == typeof(bool));
+
+            MemberInfo? member = hasExpectedType ? field : null;
 
             result.Add(new BoundOption(option, member));
         }
@@ -1308,12 +1321,6 @@ internal static class AutoSellerPlusMapBehaviourDefaults
 
         return result;
     }
-
-    private static bool IsSupportedSettingType(Type type) =>
-        type == typeof(bool) ||
-        type == typeof(int) ||
-        type == typeof(float) ||
-        type == typeof(double);
 
     private static Type GetMemberType(MemberInfo member) => member switch
     {
@@ -1392,8 +1399,8 @@ internal static class AutoSellerPlusMapBehaviourDefaults
         if (missingOptionWarnings.Add(option.Id))
         {
             Log.Warning(
-                $"[Auto Seller Plus] Could not find Auto Seller ASMapSettingComp field '{option.MemberName}' " +
-                $"for map behaviour option '{option.Id}'.");
+                $"[Auto Seller Plus] Auto Seller ASMapSettingComp field '{option.MemberName}' " +
+                $"for map behaviour option '{option.Id}' is missing or has an unexpected type.");
         }
     }
 }
