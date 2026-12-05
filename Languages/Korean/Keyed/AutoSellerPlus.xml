@@ -24,4 +24,5 @@
   <AutoSellerPlus_WindowRenderError>자동 판매 창을 그리지 못했습니다. Player.log에서 자세한 오류를 확인하세요.</AutoSellerPlus_WindowRenderError>
   <AutoSellerPlus_RebuildRules>규칙 다시 검색</AutoSellerPlus_RebuildRules>
   <AutoSellerPlus_SettingsUnavailable>정착지 설정 창을 열지 못했습니다. Player.log를 확인하세요.</AutoSellerPlus_SettingsUnavailable>
+  <AutoSellerPlus_CreateRuleUnavailable>정착지 규칙 구성 요소를 초기화하지 못했습니다. Player.log를 확인하세요.</AutoSellerPlus_CreateRuleUnavailable>
 </LanguageData>
