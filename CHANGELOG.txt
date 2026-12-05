@@ -1,3 +1,10 @@
+v1.2.6
+
+- Fix duplicate Dynamic Trade Interface registration by leaving its dedicated Auto Seller binding enabled and disabling the generic duplicate.
+- Skip generic PostOpen hooks when an auto-detected trade window does not declare a public override, preventing a null Harmony target.
+
+----------------------------------------
+
 v1.2.5
 
 - Capture detailed diagnostics when Auto Seller logs ASBindFail, including trade-window candidates and reflection type-loader errors.
