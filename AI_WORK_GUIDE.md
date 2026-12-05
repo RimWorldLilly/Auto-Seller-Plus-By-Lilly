@@ -158,9 +158,9 @@ Auto Seller는 거래 창을 리플렉션으로 검색하여 `WindowFieldContain
 
 `AutoSellerPlusDynamicTradeBindingFix`는 필드가 실제로 검출된 일반 등록 항목의 `WhiteListed`를 비활성화합니다. `FieldInfo == null`인 Auto Seller의 전용 등록 항목은 변경하지 않습니다. 그 외 일반 검출 창에 선언된 공개 `PostOpen` 재정의가 없으면 `dopostopen` 훅을 끕니다.
 
-다음 경고는 의도된 중복 차단 경고이며, 단독으로 오류를 의미하지 않습니다.
+다음 정보 로그는 의도된 중복 차단 동작을 알립니다. 같은 필드에 대해서는 한 번만 기록되며, 규칙 목록 복구 여부와는 관계가 없습니다.
 
-`Disabled duplicate generic Auto Seller binding for DynamicTradeInterface...`
+`Compatibility: disabled duplicate generic Auto Seller binding for DynamicTradeInterface...`
 
 ## 7. ASBindFail 진단
 
