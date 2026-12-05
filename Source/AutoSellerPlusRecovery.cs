@@ -123,17 +123,80 @@ internal static class AutoSellerPlusWindowAccess
         return ruleTypes;
     }
 
+    internal static ASMapComp? EnsureDefaultRuleComponent(Map map)
+    {
+        ASMapComp? existing = map.GetComponent<ASMapComp>();
+        if (existing != null)
+        {
+            return existing;
+        }
+
+        try
+        {
+            ConstructorInfo? constructor = typeof(ASMapComp).GetConstructors(
+                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .FirstOrDefault(candidate =>
+                {
+                    ParameterInfo[] parameters = candidate.GetParameters();
+                    return parameters.Length == 1 && parameters[0].ParameterType.IsInstanceOfType(map);
+                });
+
+            if (constructor == null)
+            {
+                Log.Error(
+                    "[Auto Seller Plus] Could not create the built-in ASMapComp because no constructor accepting Map was found.");
+                return null;
+            }
+
+            ASMapComp? created = constructor.Invoke(new object[] { map }) as ASMapComp;
+            if (created == null)
+            {
+                Log.Error("[Auto Seller Plus] Auto Seller ASMapComp constructor returned an incompatible object.");
+                return null;
+            }
+
+            if (!map.components.Contains(created))
+            {
+                map.components.Add(created);
+            }
+
+            // Match the lifecycle callback normally called when a map is generated.
+            // ASMapComp uses it to register itself with Auto Seller's map component list.
+            try
+            {
+                MethodInfo? mapGenerated = AccessTools.Method(typeof(ASMapComp), "MapGenerated");
+                mapGenerated?.Invoke(created, null);
+            }
+            catch (Exception lifecycleException)
+            {
+                Log.Warning(
+                    $"[Auto Seller Plus] Created an empty ASMapComp, but its MapGenerated callback failed: {lifecycleException}");
+            }
+
+            Log.Warning(
+                $"[Auto Seller Plus] Created an empty built-in ASMapComp for settlement tile {map.Tile} " +
+                "because no usable rule component was available. New rules can now be created; existing save data was not copied or removed.");
+            return created;
+        }
+        catch (Exception exception)
+        {
+            Log.Error($"[Auto Seller Plus] Could not create a fallback ASMapComp for settlement tile {map.Tile}: {exception}");
+            return null;
+        }
+    }
+
     internal static Map? GetSelectedMap(MainTabWindow_AutoSell instance)
     {
         if (ColonyField.GetValue(instance) is not ASTabBar colonyBar ||
             colonyBar.CurrentIndex == -1)
         {
             // Even if the settlement tab collection failed to initialize,
-            // keep the settings button usable for the currently viewed map.
+            // keep the rules window usable for the currently viewed map.
             return Find.CurrentMap;
         }
 
-        return Find.Maps.FirstOrDefault(candidate => candidate.Tile == colonyBar.CurrentTile);
+        return Find.Maps.FirstOrDefault(candidate => candidate.Tile == colonyBar.CurrentTile)
+            ?? Find.CurrentMap;
     }
 
 
@@ -255,15 +318,7 @@ internal static class AutoSellerPlusWindowAccess
 
     internal static void RequestRuleTabRebuild(MainTabWindow_AutoSell instance)
     {
-        try
-        {
-            MethodInfo? refresh = AccessTools.Method(typeof(MainTabWindow_AutoSell), "RefreshCurrent");
-            refresh?.Invoke(instance, null);
-        }
-        catch (Exception exception)
-        {
-            Log.Error($"[Auto Seller Plus] Manual rule-tab reinitialization failed: {exception}");
-        }
+        AutoSellerPlusSettlementRuleTabsPatch.Rebuild(instance);
     }
 
 }
@@ -369,10 +424,16 @@ internal static class AutoSellerPlusSettlementRuleTabsPatch
     [HarmonyPrefix]
     private static bool Prefix(MainTabWindow_AutoSell __instance)
     {
+        Rebuild(__instance);
+        return false;
+    }
+
+    internal static void Rebuild(MainTabWindow_AutoSell instance)
+    {
         try
         {
             ASTabBar? colonyBar =
-                AutoSellerPlusWindowAccess.ColonyField.GetValue(__instance) as ASTabBar;
+                AutoSellerPlusWindowAccess.ColonyField.GetValue(instance) as ASTabBar;
             Map? map = colonyBar != null && colonyBar.CurrentIndex != -1
                 ? Find.Maps.FirstOrDefault(candidate => candidate.Tile == colonyBar.CurrentTile)
                 : Find.CurrentMap;
@@ -380,15 +441,11 @@ internal static class AutoSellerPlusSettlementRuleTabsPatch
             if (map == null)
             {
                 AutoSellerPlusWindowAccess.RuleTypeBarField.SetValue(
-                    __instance,
+                    instance,
                     AutoSellerPlusWindowAccess.CreateFallbackRuleTypeBar());
-                AutoSellerPlusWindowAccess.MainListField.SetValue(__instance, null);
-                string selectedTileLabel = colonyBar == null
-                    ? "unknown"
-                    : colonyBar.CurrentTile.ToString();
-                Log.Warning(
-                    $"[Auto Seller Plus] No loaded map found for selected settlement tile {selectedTileLabel}; keeping fallback UI.");
-                return false;
+                AutoSellerPlusWindowAccess.MainListField.SetValue(instance, null);
+                Log.Warning("[Auto Seller Plus] No loaded map is available; keeping the fallback rules UI.");
+                return;
             }
 
             List<Type> baseRules = AutoSellerPlusWindowAccess.GetRuleTypes(map);
@@ -416,6 +473,35 @@ internal static class AutoSellerPlusSettlementRuleTabsPatch
                 }
             }
 
+            // No rules component survived loading: create the built-in empty
+            // settlement component so rule creation/import/presets remain usable.
+            if (ruleTabs.Count == 0)
+            {
+                AutoSellerPlusWindowAccess.EnsureDefaultRuleComponent(map);
+                baseRules = AutoSellerPlusWindowAccess.GetRuleTypes(map);
+                for (int index = 0; index < baseRules.Count; index++)
+                {
+                    Type ruleType = baseRules[index];
+                    try
+                    {
+                        if (map.GetComponent(ruleType) is not IRuleComp ruleComp)
+                        {
+                            continue;
+                        }
+
+                        ruleTabs.Add((
+                            ruleComp.Priority,
+                            index,
+                            new ASTab(ruleComp.TabName, index, string.Empty)));
+                    }
+                    catch (Exception exception)
+                    {
+                        Log.Warning(
+                            $"[Auto Seller Plus] Skipped recovered rule component '{ruleType.FullName}' on settlement tile {map.Tile}: {exception}");
+                    }
+                }
+            }
+
             var orderedTabs = ruleTabs
                 .OrderBy(entry => entry.Priority)
                 .ThenBy(entry => entry.OriginalIndex)
@@ -425,21 +511,25 @@ internal static class AutoSellerPlusSettlementRuleTabsPatch
                 ? new ASTabBar(orderedTabs.Select(entry => entry.Tab).ToArray())
                 : AutoSellerPlusWindowAccess.CreateFallbackRuleTypeBar();
 
-            AutoSellerPlusWindowAccess.RuleTypeBarField.SetValue(__instance, ruleTypeBar);
-            AutoSellerPlusWindowAccess.MainListField.SetValue(__instance, null);
+            AutoSellerPlusWindowAccess.RuleTypeBarField.SetValue(instance, ruleTypeBar);
+            AutoSellerPlusWindowAccess.MainListField.SetValue(instance, null);
 
             if (orderedTabs.Length > 0)
             {
-                ruleTypeBar.OnClick += AutoSellerPlusWindowAccess.CreateHandler(__instance, "ChangeList");
+                ruleTypeBar.OnClick += AutoSellerPlusWindowAccess.CreateHandler(instance, "ChangeList");
                 ruleTypeBar.ForceSelectedByValue(orderedTabs[0].OriginalIndex);
+                if (map.GetComponent(baseRules[orderedTabs[0].OriginalIndex]) is IRuleComp selectedComp)
+                {
+                    AutoSellerPlusWindowAccess.MainListField.SetValue(
+                        instance,
+                        new ASMainTabList(selectedComp, map));
+                }
             }
             else
             {
                 Log.Warning(
                     $"[Auto Seller Plus] No usable rule components for settlement tile {map.Tile}. " +
-                    $"Registered types: {baseRules.Count} ({string.Join(", ", baseRules.Select(type => type.FullName))}); " +
-                    $"ASMapComp present: {map.GetComponent<ASMapComp>() != null}. " +
-                    "Fallback tab, toolbar, and empty list area will remain available.");
+                    "Fallback toolbar and empty list area will remain available.");
             }
 
             Log.Message(
@@ -450,15 +540,14 @@ internal static class AutoSellerPlusSettlementRuleTabsPatch
         catch (Exception exception)
         {
             AutoSellerPlusWindowAccess.RuleTypeBarField.SetValue(
-                __instance,
+                instance,
                 AutoSellerPlusWindowAccess.CreateFallbackRuleTypeBar());
-            AutoSellerPlusWindowAccess.MainListField.SetValue(__instance, null);
+            AutoSellerPlusWindowAccess.MainListField.SetValue(instance, null);
             Log.Error($"[Auto Seller Plus] Rule-tab rebuild failed; fallback UI retained: {exception}");
         }
-
-        return false;
     }
 }
+
 
 /// <summary>
 /// A rule component can be absent on one settlement after mod-list changes.
@@ -545,6 +634,16 @@ internal static class AutoSellerPlusSafeTopButtonBarPatch
             if (selectedRuleValue >= 0 && selectedRuleValue < ruleTypes.Count)
             {
                 ruleComp = map.GetComponent(ruleTypes[selectedRuleValue]) as IRuleComp;
+            }
+        }
+
+        if (map != null && ruleComp == null)
+        {
+            ASMapComp? recoveredComp = AutoSellerPlusWindowAccess.EnsureDefaultRuleComponent(map);
+            if (recoveredComp != null)
+            {
+                AutoSellerPlusWindowAccess.RequestRuleTabRebuild(__instance);
+                ruleComp = recoveredComp;
             }
         }
 
