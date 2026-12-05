@@ -95,7 +95,6 @@ internal static class AutoSellerPlusSafeAutoSellInitializationPatch
     [HarmonyPrefix]
     private static bool Prefix(MainTabWindow_AutoSell __instance)
     {
-        // Keep the original delayed-initialization behavior until Auto Seller is ready.
         if (!ASLibMod.Initialised)
         {
             return true;
@@ -104,9 +103,8 @@ internal static class AutoSellerPlusSafeAutoSellInitializationPatch
         try
         {
             var colonyTabs = new List<ASTab>();
-            var eligibleMaps = new List<Map>();
             PlanetTile selectedTile = -1;
-            Map currentMap = Find.CurrentMap;
+            Map? currentMap = Find.CurrentMap;
 
             foreach (MapParent mapParent in Find.WorldObjects.MapParents)
             {
@@ -116,89 +114,32 @@ internal static class AutoSellerPlusSafeAutoSellInitializationPatch
                     continue;
                 }
 
-                Map map = mapParent.Map;
+                Map? map = mapParent.Map;
                 if (map == null)
                 {
                     continue;
                 }
 
-                eligibleMaps.Add(map);
                 colonyTabs.Add(new ASTab(
                     mapParent.LabelCap,
                     map.Tile,
                     map.Tile.tileId,
                     string.Empty));
 
-                if (currentMap == map)
+                if (currentMap == map || selectedTile == -1)
                 {
                     selectedTile = map.Tile;
                 }
-                else if (selectedTile == -1)
-                {
-                    selectedTile = map.Tile;
-                }
-            }
-
-            Map? selectedMap = eligibleMaps.FirstOrDefault(map => map.Tile == selectedTile);
-            List<Type> baseRules = ASLibMod.GetSingleton?.GetBaseRules ?? new List<Type>();
-
-            // Build one tab per rule-component type that is present on at least
-            // one eligible map. Keep the original GetBaseRules index in ASTab.Index.
-            // Sorting by priority and then original index is stable and permits
-            // duplicate priorities, unlike SortedList<int, ASTab>.
-            var ruleTabs = new List<(int Priority, int OriginalIndex, ASTab Tab)>();
-            IEnumerable<Map> mapsToCheck = selectedMap == null
-                ? eligibleMaps
-                : eligibleMaps.OrderBy(map => map == selectedMap ? 0 : 1);
-
-            for (int index = 0; index < baseRules.Count; index++)
-            {
-                Type ruleType = baseRules[index];
-                IRuleComp? ruleComp = null;
-
-                foreach (Map map in mapsToCheck)
-                {
-                    try
-                    {
-                        ruleComp = map.GetComponent(ruleType) as IRuleComp;
-                    }
-                    catch (Exception exception)
-                    {
-                        Log.Warning(
-                            $"Auto Seller Plus skipped rule component '{ruleType.FullName}' on map {map.Tile}: {exception.Message}");
-                    }
-
-                    if (ruleComp != null)
-                    {
-                        break;
-                    }
-                }
-
-                if (ruleComp == null)
-                {
-                    continue;
-                }
-
-                ruleTabs.Add((
-                    ruleComp.Priority,
-                    index,
-                    new ASTab(ruleComp.TabName, index, string.Empty)));
             }
 
             ASTabBar colonyBar = new(colonyTabs.ToArray());
-            ASTabBar ruleTypeBar = new(
-                ruleTabs
-                    .OrderBy(entry => entry.Priority)
-                    .ThenBy(entry => entry.OriginalIndex)
-                    .Select(entry => entry.Tab)
-                    .ToArray());
+            ASTabBar ruleTypeBar = new(Array.Empty<ASTab>());
 
             AutoSellerPlusWindowAccess.ColonyField.SetValue(__instance, colonyBar);
             AutoSellerPlusWindowAccess.RuleTypeBarField.SetValue(__instance, ruleTypeBar);
             AutoSellerPlusWindowAccess.MainListField.SetValue(__instance, null);
             AutoSellerPlusWindowAccess.WaitInitField.SetValue(__instance, false);
 
-            ruleTypeBar.OnClick += AutoSellerPlusWindowAccess.CreateHandler(__instance, "ChangeList");
             colonyBar.OnClick += AutoSellerPlusWindowAccess.CreateHandler(__instance, "RefreshCurrent");
 
             if (selectedTile != -1)
@@ -212,9 +153,6 @@ internal static class AutoSellerPlusSafeAutoSellInitializationPatch
         {
             Log.Error($"Auto Seller Plus could not rebuild the Auto Sell window after loading: {exception}");
 
-            // Leave the window in a valid, non-throwing state. The content prefix
-            // below displays a useful explanation instead of letting a stale list
-            // or a null rule component blank the whole window.
             AutoSellerPlusWindowAccess.ColonyField.SetValue(
                 __instance,
                 new ASTabBar(Array.Empty<ASTab>()));
@@ -225,6 +163,104 @@ internal static class AutoSellerPlusSafeAutoSellInitializationPatch
             AutoSellerPlusWindowAccess.WaitInitField.SetValue(__instance, false);
             return false;
         }
+    }
+}
+
+/// <summary>
+/// Rebuild rule tabs for the selected settlement only. Components available on
+/// another map must not create tabs that point to missing components here.
+/// </summary>
+[HarmonyPatch(typeof(MainTabWindow_AutoSell), "RefreshCurrent")]
+internal static class AutoSellerPlusSettlementRuleTabsPatch
+{
+    [HarmonyPrefix]
+    private static bool Prefix(MainTabWindow_AutoSell __instance)
+    {
+        try
+        {
+            if (AutoSellerPlusWindowAccess.ColonyField.GetValue(__instance) is not ASTabBar colonyBar ||
+                colonyBar.CurrentIndex == -1)
+            {
+                AutoSellerPlusWindowAccess.RuleTypeBarField.SetValue(
+                    __instance,
+                    new ASTabBar(Array.Empty<ASTab>()));
+                AutoSellerPlusWindowAccess.MainListField.SetValue(__instance, null);
+                return false;
+            }
+
+            Map? map = Find.Maps.FirstOrDefault(candidate => candidate.Tile == colonyBar.CurrentTile);
+            if (map == null)
+            {
+                AutoSellerPlusWindowAccess.RuleTypeBarField.SetValue(
+                    __instance,
+                    new ASTabBar(Array.Empty<ASTab>()));
+                AutoSellerPlusWindowAccess.MainListField.SetValue(__instance, null);
+                Log.Warning(
+                    $"[Auto Seller Plus] No loaded map found for selected settlement tile {colonyBar.CurrentTile}.");
+                return false;
+            }
+
+            List<Type> baseRules = ASLibMod.GetSingleton?.GetBaseRules ?? new List<Type>();
+            var ruleTabs = new List<(int Priority, int OriginalIndex, ASTab Tab)>();
+
+            for (int index = 0; index < baseRules.Count; index++)
+            {
+                Type ruleType = baseRules[index];
+
+                try
+                {
+                    if (map.GetComponent(ruleType) is not IRuleComp ruleComp)
+                    {
+                        continue;
+                    }
+
+                    ruleTabs.Add((
+                        ruleComp.Priority,
+                        index,
+                        new ASTab(ruleComp.TabName, index, string.Empty)));
+                }
+                catch (Exception exception)
+                {
+                    Log.Warning(
+                        $"[Auto Seller Plus] Skipped rule component '{ruleType.FullName}' on settlement tile {map.Tile}: {exception}");
+                }
+            }
+
+            var orderedTabs = ruleTabs
+                .OrderBy(entry => entry.Priority)
+                .ThenBy(entry => entry.OriginalIndex)
+                .ToArray();
+
+            ASTabBar ruleTypeBar = new(orderedTabs.Select(entry => entry.Tab).ToArray());
+            AutoSellerPlusWindowAccess.RuleTypeBarField.SetValue(__instance, ruleTypeBar);
+            AutoSellerPlusWindowAccess.MainListField.SetValue(__instance, null);
+
+            if (orderedTabs.Length > 0)
+            {
+                ruleTypeBar.OnClick += AutoSellerPlusWindowAccess.CreateHandler(__instance, "ChangeList");
+                ruleTypeBar.ForceSelectedByValue(orderedTabs[0].OriginalIndex);
+            }
+            else
+            {
+                Log.Warning(
+                    $"[Auto Seller Plus] Settlement tile {map.Tile} has no registered Auto Seller rule components. " +
+                    $"Available rule types: {baseRules.Count}.");
+            }
+
+            Log.Message(
+                $"[Auto Seller Plus] Rebuilt Auto Seller rule tabs for settlement tile {map.Tile}: " +
+                $"{orderedTabs.Length}/{baseRules.Count} components.");
+        }
+        catch (Exception exception)
+        {
+            AutoSellerPlusWindowAccess.RuleTypeBarField.SetValue(
+                __instance,
+                new ASTabBar(Array.Empty<ASTab>()));
+            AutoSellerPlusWindowAccess.MainListField.SetValue(__instance, null);
+            Log.Error($"[Auto Seller Plus] Could not rebuild rule tabs for the selected settlement: {exception}");
+        }
+
+        return false;
     }
 }
 
@@ -287,34 +323,124 @@ internal static class AutoSellerPlusSafeChangeListPatch
 [HarmonyPatch(typeof(MainTabWindow_AutoSell), "DoWindowContents")]
 internal static class AutoSellerPlusSafeWindowContentsPatch
 {
+    private static string? lastRenderError;
+
     [HarmonyPrefix]
     private static bool Prefix(MainTabWindow_AutoSell __instance, Rect inRect)
     {
-        if (!ASLibMod.Initialised)
+        if (!ASLibMod.Initialised ||
+            AutoSellerPlusWindowAccess.WaitInitField.GetValue(__instance) is true)
         {
             return true;
         }
 
-        if (AutoSellerPlusWindowAccess.ColonyField.GetValue(__instance) is not ASTabBar colonyBar ||
-            colonyBar.CurrentIndex == -1)
+        try
         {
-            return true;
+            if (AutoSellerPlusWindowAccess.ColonyField.GetValue(__instance) is not ASTabBar colonyBar)
+            {
+                AutoSellerPlusWindowAccess.ShowNoRulesMessage(inRect);
+                return false;
+            }
+
+            Rect colonyRect = new(
+                inRect.x,
+                inRect.y,
+                inRect.width,
+                MainTabWindow_AutoSell.ButtonSize.y);
+            float colonyBottom = colonyBar.DrawTabs(colonyRect);
+
+            if (colonyBar.CurrentIndex == -1)
+            {
+                AutoSellerPlusWindowAccess.ShowNoRulesMessage(
+                    new Rect(inRect.x, colonyBottom + 5f, inRect.width, inRect.height - colonyBottom - 5f));
+                return false;
+            }
+
+            if (AutoSellerPlusWindowAccess.RuleTypeBarField.GetValue(__instance) is not ASTabBar ruleTypeBar)
+            {
+                AutoSellerPlusWindowAccess.ShowNoRulesMessage(
+                    new Rect(inRect.x, colonyBottom + 5f, inRect.width, inRect.height - colonyBottom - 5f));
+                return false;
+            }
+
+            Rect ruleRect = new(
+                inRect.x,
+                colonyBottom + 5f,
+                inRect.width,
+                MainTabWindow_AutoSell.ButtonSize.y);
+            float ruleBottom = ruleTypeBar.DrawTabs(ruleRect);
+
+            if (ruleTypeBar.CurrentIndex < 0)
+            {
+                AutoSellerPlusWindowAccess.ShowNoRulesMessage(
+                    new Rect(inRect.x, ruleBottom + 5f, inRect.width, inRect.height - ruleBottom - 5f));
+                return false;
+            }
+
+            Map? map = Find.Maps.FirstOrDefault(candidate => candidate.Tile == colonyBar.CurrentTile);
+            if (map == null)
+            {
+                AutoSellerPlusWindowAccess.ShowNoRulesMessage(
+                    new Rect(inRect.x, ruleBottom + 5f, inRect.width, inRect.height - ruleBottom - 5f));
+                return false;
+            }
+
+            List<Type> baseRules = ASLibMod.GetSingleton?.GetBaseRules ?? new List<Type>();
+            int ruleIndex = ruleTypeBar.CurrentIndex;
+            if (ruleIndex < 0 || ruleIndex >= baseRules.Count ||
+                map.GetComponent(baseRules[ruleIndex]) is not IRuleComp ruleComp)
+            {
+                AutoSellerPlusWindowAccess.ShowNoRulesMessage(
+                    new Rect(inRect.x, ruleBottom + 5f, inRect.width, inRect.height - ruleBottom - 5f));
+                return false;
+            }
+
+            Rect buttonRect = new(
+                inRect.x,
+                ruleBottom + 5f,
+                inRect.width,
+                MainTabWindow_AutoSell.ButtonSize.y);
+            float buttonBottom = __instance.TopButtonBar(buttonRect);
+
+            ASMainTabList? mainList =
+                AutoSellerPlusWindowAccess.MainListField.GetValue(__instance) as ASMainTabList;
+            if (mainList == null || mainList.RootComp != ruleComp)
+            {
+                mainList = new ASMainTabList(ruleComp, map);
+                AutoSellerPlusWindowAccess.MainListField.SetValue(__instance, mainList);
+            }
+
+            Rect contentRect = new(
+                0f,
+                buttonBottom + 10f,
+                inRect.width,
+                inRect.height - buttonBottom - 10f);
+            Widgets.DrawLineHorizontal(15f, contentRect.y, contentRect.width - 30f);
+
+            Rect listRect = new(
+                15f,
+                contentRect.y + 5f,
+                contentRect.width - 30f,
+                contentRect.height - 5f);
+            mainList.Draw(listRect);
+
+            lastRenderError = null;
+        }
+        catch (Exception exception)
+        {
+            string error = exception.ToString();
+            if (!string.Equals(lastRenderError, error, StringComparison.Ordinal))
+            {
+                Log.Error($"[Auto Seller Plus] Auto Seller window rendering failed: {exception}");
+                lastRenderError = error;
+            }
+
+            Widgets.Label(
+                new Rect(inRect.x + 20f, inRect.y + 20f, Math.Max(0f, inRect.width - 40f), 70f),
+                Translator.Translate("AutoSellerPlus_WindowRenderError"));
         }
 
-        if (AutoSellerPlusWindowAccess.RuleTypeBarField.GetValue(__instance) is not ASTabBar ruleBar)
-        {
-            AutoSellerPlusWindowAccess.ShowNoRulesMessage(inRect);
-            return false;
-        }
-
-        List<Type> baseRules = ASLibMod.GetSingleton?.GetBaseRules ?? new List<Type>();
-        if (ruleBar.CurrentIndex < 0 || ruleBar.CurrentIndex >= baseRules.Count)
-        {
-            AutoSellerPlusWindowAccess.ShowNoRulesMessage(inRect);
-            return false;
-        }
-
-        return true;
+        return false;
     }
 }
 
