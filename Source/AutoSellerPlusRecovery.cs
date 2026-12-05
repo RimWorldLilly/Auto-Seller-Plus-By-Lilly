@@ -324,12 +324,28 @@ internal static class AutoSellerPlusSafeChangeListPatch
 internal static class AutoSellerPlusSafeWindowContentsPatch
 {
     private static string? lastRenderError;
+    private static bool waitingLogged;
 
     [HarmonyPrefix]
     private static bool Prefix(MainTabWindow_AutoSell __instance, Rect inRect)
     {
-        if (!ASLibMod.Initialised ||
-            AutoSellerPlusWindowAccess.WaitInitField.GetValue(__instance) is true)
+        if (!ASLibMod.Initialised)
+        {
+            if (!waitingLogged)
+            {
+                Log.Warning(
+                    "[Auto Seller Plus] Auto Seller is still initializing. " +
+                    "ASLibMod.Initialised is false, so rule lists cannot be drawn yet.");
+                waitingLogged = true;
+            }
+
+            Widgets.Label(inRect, "Initialising");
+            return false;
+        }
+
+        waitingLogged = false;
+
+        if (AutoSellerPlusWindowAccess.WaitInitField.GetValue(__instance) is true)
         {
             return true;
         }
@@ -372,8 +388,9 @@ internal static class AutoSellerPlusSafeWindowContentsPatch
 
             if (ruleTypeBar.CurrentIndex < 0)
             {
+                float messageY = ruleRect.y + MainTabWindow_AutoSell.ButtonSize.y + 5f;
                 AutoSellerPlusWindowAccess.ShowNoRulesMessage(
-                    new Rect(inRect.x, ruleBottom + 5f, inRect.width, inRect.height - ruleBottom - 5f));
+                    new Rect(inRect.x, messageY, inRect.width, inRect.height - messageY));
                 return false;
             }
 
