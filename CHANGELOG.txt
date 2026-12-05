@@ -1,3 +1,11 @@
+v1.2.4
+
+- Rebuild the Auto Sell window safely when maps or rule components differ after loading a save with a changed mod list.
+- Handle missing settlement rule components and duplicate rule priorities without leaving the window blank.
+- Add a configurable default for sharing Auto Seller settlement settings.
+
+----------------------------------------
+
 v1.2.3
 
 - Add thousands separators to sell and buy count labels.
