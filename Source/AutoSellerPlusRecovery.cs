@@ -32,15 +32,25 @@ public sealed class AutoSellerPlusSettings : ModSettings
 
     public void Draw(Rect inRect)
     {
+        const float topPadding = 42f;
         const float checkboxHeight = 30f;
+
+        // The top of the mod-settings content area can sit underneath the
+        // window title. Start controls below the title and honor the supplied
+        // content rectangle instead of drawing at absolute (0, 0).
+        float contentY = inRect.y + topPadding;
         Widgets.CheckboxLabeled(
-            new Rect(0f, 0f, inRect.width, checkboxHeight),
+            new Rect(inRect.x, contentY, inRect.width, checkboxHeight),
             Translator.Translate("AutoSellerPlus_DefaultShareSettlementSettings").ToString(),
             ref DefaultShareSettlementSettings);
 
         Text.Font = GameFont.Tiny;
         Widgets.Label(
-            new Rect(28f, checkboxHeight + 2f, inRect.width - 35f, 44f),
+            new Rect(
+                inRect.x + 28f,
+                contentY + checkboxHeight + 2f,
+                Math.Max(0f, inRect.width - 35f),
+                44f),
             Translator.Translate("AutoSellerPlus_DefaultShareSettlementSettingsDesc"));
         Text.Font = GameFont.Small;
     }
