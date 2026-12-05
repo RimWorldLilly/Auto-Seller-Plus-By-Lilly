@@ -636,23 +636,24 @@ internal static class AutoSellerPlusSafeTopButtonBarPatch
         Widgets.ButtonText(importRectFallback, "RWAutoSell.Import".Translate());
         GUI.enabled = previousEnabled;
 
-        if (Widgets.ButtonText(
-                optionRectFallback,
-                "RWAutoSell.TradeBehaviour".Translate()))
+        GUI.enabled = previousEnabled && map != null;
+        bool settingsClicked = Widgets.ButtonText(
+            optionRectFallback,
+            "RWAutoSell.TradeBehaviour".Translate());
+        GUI.enabled = previousEnabled;
+
+        if (settingsClicked && map != null)
         {
-            if (map != null)
+            Window? settingsWindow = AutoSellerPlusWindowAccess.CreateSettlementSettingsWindow(map);
+            if (settingsWindow != null)
             {
-                Window? settingsWindow = AutoSellerPlusWindowAccess.CreateSettlementSettingsWindow(map);
-                if (settingsWindow != null)
-                {
-                    Find.WindowStack.Add(settingsWindow);
-                }
-                else
-                {
-                    Messages.Message(
-                        Translator.Translate("AutoSellerPlus_SettingsUnavailable").ToString(),
-                        MessageTypeDefOf.RejectInput);
-                }
+                Find.WindowStack.Add(settingsWindow);
+            }
+            else
+            {
+                Messages.Message(
+                    Translator.Translate("AutoSellerPlus_SettingsUnavailable").ToString(),
+                    MessageTypeDefOf.RejectInput);
             }
         }
 
