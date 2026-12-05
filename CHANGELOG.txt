@@ -1,3 +1,10 @@
+v1.2.11
+
+- Move the mod settings checkbox and description below the options window title area.
+- Respect the supplied settings content rectangle origin when drawing controls.
+
+----------------------------------------
+
 v1.2.10
 
 - Fix manual rule-tab reinitialization by calling the recovery routine directly instead of invoking RefreshCurrent with an incorrect parameter list.
