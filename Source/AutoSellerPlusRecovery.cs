@@ -325,6 +325,13 @@ internal static class AutoSellerPlusSafeAutoSellInitializationPatch
                 colonyBar.ForceSelectedByTile(selectedTile);
                 AutoSellerPlusWindowAccess.RequestRuleTabRebuild(__instance);
             }
+            else if (currentMap != null)
+            {
+                // A current map can still be valid even when it is not present
+                // in the settlement tab collection (for example during a
+                // partial initialization). Recover its rule components too.
+                AutoSellerPlusWindowAccess.RequestRuleTabRebuild(__instance);
+            }
             else
             {
                 AutoSellerPlusWindowAccess.RuleTypeBarField.SetValue(
@@ -363,17 +370,12 @@ internal static class AutoSellerPlusSettlementRuleTabsPatch
     {
         try
         {
-            if (AutoSellerPlusWindowAccess.ColonyField.GetValue(__instance) is not ASTabBar colonyBar ||
-                colonyBar.CurrentIndex == -1)
-            {
-                AutoSellerPlusWindowAccess.RuleTypeBarField.SetValue(
-                    __instance,
-                    AutoSellerPlusWindowAccess.CreateFallbackRuleTypeBar());
-                AutoSellerPlusWindowAccess.MainListField.SetValue(__instance, null);
-                return false;
-            }
+            ASTabBar? colonyBar =
+                AutoSellerPlusWindowAccess.ColonyField.GetValue(__instance) as ASTabBar;
+            Map? map = colonyBar != null && colonyBar.CurrentIndex != -1
+                ? Find.Maps.FirstOrDefault(candidate => candidate.Tile == colonyBar.CurrentTile)
+                : Find.CurrentMap;
 
-            Map? map = Find.Maps.FirstOrDefault(candidate => candidate.Tile == colonyBar.CurrentTile);
             if (map == null)
             {
                 AutoSellerPlusWindowAccess.RuleTypeBarField.SetValue(
