@@ -17,4 +17,8 @@
   <AutoSellerPlus_LoadFailed>Could not load the rule preset. See the log for details.</AutoSellerPlus_LoadFailed>
   <AutoSellerPlus_ComponentUnavailable>The active Auto Seller rule list is unavailable.</AutoSellerPlus_ComponentUnavailable>
   <AutoSellerPlus_InvalidRule>Preset contains a rule that is incompatible with this Auto Seller rule list.</AutoSellerPlus_InvalidRule>
+  <AutoSellerPlus_SettingsCategory>Auto Seller Plus</AutoSellerPlus_SettingsCategory>
+  <AutoSellerPlus_DefaultShareSettlementSettings>Map behaviour: share settlement settings by default</AutoSellerPlus_DefaultShareSettlementSettings>
+  <AutoSellerPlus_DefaultShareSettlementSettingsDesc>An existing value stored in a save takes precedence. This default is used only for new saves or saves without a stored value.</AutoSellerPlus_DefaultShareSettlementSettingsDesc>
+  <AutoSellerPlus_NoAvailableRulesForSettlement>No Auto Seller rules are available for the selected settlement.</AutoSellerPlus_NoAvailableRulesForSettlement>
 </LanguageData>
