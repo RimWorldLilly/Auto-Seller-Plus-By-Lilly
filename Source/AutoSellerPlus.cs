@@ -485,7 +485,7 @@ internal sealed class RulePresetSaveDialog : Window
 internal sealed class RulePresetLoadDialog : Window
 {
     private readonly IRuleComp comp;
-    private readonly FileInfo[] presetFiles;
+    private FileInfo[] presetFiles;
     private Vector2 scrollPosition;
     private bool overwriteExistingRules = true;
 
@@ -532,21 +532,82 @@ internal sealed class RulePresetLoadDialog : Window
             for (int index = 0; index < presetFiles.Length; index++)
             {
                 FileInfo file = presetFiles[index];
+                string displayName = Path.GetFileNameWithoutExtension(file.Name);
                 var rowRect = new Rect(0f, index * rowHeight, viewRect.width, rowHeight - 4f);
-                if (Widgets.ButtonText(rowRect, Path.GetFileNameWithoutExtension(file.Name)) &&
-                    RulePresetStorage.Load(
+                float deleteX = rowRect.width - 76f;
+                float loadX = deleteX - 94f;
+                float dateX = loadX - 142f;
+
+                // 프리셋 이름과 마지막 수정 날짜는 텍스트로 표시합니다.
+                Widgets.Label(
+                    new Rect(8f, rowRect.y, dateX - 12f, rowRect.height),
+                    displayName);
+                Widgets.Label(
+                    new Rect(dateX, rowRect.y, 136f, rowRect.height),
+                    file.LastWriteTime.ToString("yyyy-MM-dd HH:mm"));
+
+                // 불러오기
+                if (Widgets.ButtonText(
+                        new Rect(loadX, rowRect.y, 86f, rowRect.height),
+                        Translator.Translate("AutoSellerPlus_LoadRules")))
+                {
+                    if (RulePresetStorage.Load(
                         file.FullName,
                         comp,
-                        Path.GetFileNameWithoutExtension(file.Name),
+                        displayName,
                         overwriteExistingRules))
+                    {
+                        Close();
+                        Widgets.EndScrollView();
+                        return;
+                    }
+                }
+
+                // 삭제
+                if (Widgets.ButtonText(
+                        new Rect(deleteX, rowRect.y, 70f, rowRect.height),
+                        Translator.Translate("AutoSellerPlus_Delete")))
                 {
-                    Close();
-                    break;
+                    string presetFilePath = file.FullName;
+                    string confirmation = string.Format(
+                        Translator.Translate("AutoSellerPlus_DeleteConfirm").ToString(),
+                        displayName);
+                    Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
+                        confirmation,
+                        () => DeletePreset(presetFilePath, displayName),
+                        true,
+                        Translator.Translate("AutoSellerPlus_DeleteTitle").ToString()));
                 }
             }
 
             Widgets.EndScrollView();
         }
+
+    private void RefreshPresetFiles()
+    {
+        presetFiles = RulePresetStorage.GetPresetFiles();
+        scrollPosition = Vector2.zero;
+    }
+
+    private void DeletePreset(string path, string displayName)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+
+            RefreshPresetFiles();
+        }
+        catch (Exception exception)
+        {
+            Log.Error($"Auto Seller Plus could not delete preset '{displayName}': {exception}");
+            Messages.Message(
+                Translator.Translate("AutoSellerPlus_DeleteFailed").ToString(),
+                MessageTypeDefOf.RejectInput);
+        }
+    }
 
         float buttonWidth = 120f;
         float buttonY = inRect.height - 40f;
