@@ -1195,6 +1195,11 @@ internal static class AutoSellerPlusMapBehaviourDefaults
                 ? currentBool
                 : bool.Parse(option.DefaultValue);
 
+        if (!settings.MapBehaviourDefaults.ContainsKey(option.Id))
+        {
+            settings.MapBehaviourDefaults[option.Id] = value.ToString();
+        }
+
         bool originalValue = value;
         Widgets.CheckboxLabeled(rect, label, ref value);
         if (value != originalValue)
@@ -1218,10 +1223,20 @@ internal static class AutoSellerPlusMapBehaviourDefaults
                 ? Convert.ToString(currentValue, System.Globalization.CultureInfo.InvariantCulture) ?? option.DefaultValue
                 : option.DefaultValue;
 
+        if (!settings.MapBehaviourDefaults.ContainsKey(option.Id))
+        {
+            settings.MapBehaviourDefaults[option.Id] = value;
+        }
+
         Widgets.Label(new Rect(rect.x, rect.y, rect.width * 0.58f, rect.height), label);
         string edited = Widgets.TextField(
             new Rect(rect.x + rect.width * 0.60f, rect.y + 2f, rect.width * 0.34f, rect.height - 4f),
             value);
+
+        if (!string.Equals(edited, value, StringComparison.Ordinal))
+        {
+            settings.MapBehaviourDefaults[option.Id] = edited;
+        }
 
         if (TryParseNumeric(edited, memberType, out object? parsed) && parsed != null)
         {
