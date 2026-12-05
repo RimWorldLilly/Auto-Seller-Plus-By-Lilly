@@ -6,7 +6,7 @@
 
 - 저장소: `RimWorldLilly/Auto-Seller-Plus-By-Lilly`
 - 게임: RimWorld 1.7
-- 현재 모드 버전: `1.2.13`
+- 현재 모드 버전: `1.2.14`
 - 표시 이름: `Auto Seller Plus By Lilly`
 - Package ID: `lilly.autosellerplus`
 - 어셈블리: `AutoSellerPlusByLilly.dll`
@@ -98,8 +98,11 @@ Build.bat
 | 소지품 포함 | `IncInv` | 끔 |
 | 대체 쇼핑 목록 동작 | `CustomShopping` | 끔 |
 | 거래 후 수량 검사 | `FractionCheck` | 끔 |
+| 공유 규칙 세트 | `ASGameComp.sharedcomp` | 모드 옵션 기본값 |
 | 반복 횟수 | `Repitition` | 1 |
 
+- 표시 순서는 원본 `ASDialog_Behaviour.DoWindowContents` 기준입니다. `PostFractionCheck` 다음에 `ASGameComp.sharedcomp`의 공유 규칙 세트를 표시하고, 그 다음에 `Repitition`을 표시합니다.
+- 메인 설명은 설정 섹션 가장 위에 배치합니다.
 - 반복 횟수는 Auto Seller 원본 UI와 동일하게 1~5로 제한하는 숫자 입력이며, 나머지는 체크박스로 설정합니다.
 - 필드 탐색은 이름 추측이 아니라 `typeof(ASMapSettingComp).GetField(정확한 필드명)`을 사용합니다.
 - 설정 화면에서 저장한 기본값은 새로 생성되는 `ASMapComp`의 `MSettings`에 적용됩니다. 공유 모드이면 전역 설정에, 개별 모드이면 지도별 설정에 적용됩니다.
