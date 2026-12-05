@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using HarmonyLib;
@@ -21,38 +22,33 @@ public sealed class AutoSellerPlusSettings : ModSettings
 {
     public bool DefaultShareSettlementSettings;
 
+    // Values are stored by the Auto Seller member name so the defaults remain
+    // stable even if the settings are displayed in a different order.
+    public Dictionary<string, string> MapBehaviourDefaults = new(StringComparer.Ordinal);
+
+    private Vector2 mapBehaviourScrollPosition;
+
     public override void ExposeData()
     {
         base.ExposeData();
+
         Scribe_Values.Look(
             ref DefaultShareSettlementSettings,
             "DefaultShareSettlementSettings",
             false);
+
+        Scribe_Collections.Look(
+            ref MapBehaviourDefaults,
+            "MapBehaviourDefaults",
+            LookMode.Value,
+            LookMode.Value);
+
+        MapBehaviourDefaults ??= new Dictionary<string, string>(StringComparer.Ordinal);
     }
 
     public void Draw(Rect inRect)
     {
-        const float topPadding = 42f;
-        const float checkboxHeight = 30f;
-
-        // The top of the mod-settings content area can sit underneath the
-        // window title. Start controls below the title and honor the supplied
-        // content rectangle instead of drawing at absolute (0, 0).
-        float contentY = inRect.y + topPadding;
-        Widgets.CheckboxLabeled(
-            new Rect(inRect.x, contentY, inRect.width, checkboxHeight),
-            Translator.Translate("AutoSellerPlus_DefaultShareSettlementSettings").ToString(),
-            ref DefaultShareSettlementSettings);
-
-        Text.Font = GameFont.Tiny;
-        Widgets.Label(
-            new Rect(
-                inRect.x + 28f,
-                contentY + checkboxHeight + 2f,
-                Math.Max(0f, inRect.width - 35f),
-                44f),
-            Translator.Translate("AutoSellerPlus_DefaultShareSettlementSettingsDesc"));
-        Text.Font = GameFont.Small;
+        AutoSellerPlusMapBehaviourDefaults.Draw(inRect, this, ref mapBehaviourScrollPosition);
     }
 }
 
@@ -996,6 +992,468 @@ internal static class AutoSellerPlusSafeDoTabPatch
 }
 
 /// <summary>
+/// Auto Seller's settlement behaviour is stored on ASMapComp. These are the
+/// eleven map behaviour controls exposed by Auto Seller's UI. The repetition
+/// field is numeric; the other entries are Boolean toggles.
+/// </summary>
+internal static class AutoSellerPlusMapBehaviourDefaults
+{
+    private sealed class Option
+    {
+        public string Id { get; }
+        public string TranslationKey { get; }
+        public string FallbackLabel { get; }
+        public string[] Aliases { get; }
+        public string DefaultValue { get; }
+        public bool IsNumeric { get; }
+
+        public Option(
+            string id,
+            string translationKey,
+            string fallbackLabel,
+            string defaultValue,
+            bool isNumeric,
+            params string[] aliases)
+        {
+            Id = id;
+            TranslationKey = translationKey;
+            FallbackLabel = fallbackLabel;
+            DefaultValue = defaultValue;
+            IsNumeric = isNumeric;
+            Aliases = aliases;
+        }
+    }
+
+    private sealed class BoundOption
+    {
+        public Option Option { get; }
+        public MemberInfo? Member { get; }
+
+        public BoundOption(Option option, MemberInfo? member)
+        {
+            Option = option;
+            Member = member;
+        }
+    }
+
+    private static readonly Option[] options =
+    {
+        new("Stacktoggle", "RWAutoSell.Stacktoggle", "스택 단위 판매 동작 개선", "true", false,
+            "stacktoggle", "improvedstack", "stackable"),
+        new("AIToggle", "RWAutoSell.AIToggle", "AI에 위임", "true", false,
+            "aitog", "aitrading", "aiselling"),
+        new("Allowpartial", "RWAutoSell.Allowpartial", "개별 거래 허용", "false", false,
+            "allowpartial", "partialtrade"),
+        new("IncludeUnavailable", "RWAutoSell.IncludeUnavailable", "사용 불가 물품 포함", "false", false,
+            "includeunavailable", "unavailableitems"),
+        new("Repitition", "RWAutoSell.Repitition", "반복 횟수", "2", true,
+            "repitition", "repetition", "repeatcount", "repetitions"),
+        new("Prefered", "RWAutoSell.Prefered", "우선 협상자", "false", false,
+            "prefered", "preferred", "prefernegotiator"),
+        new("WardenSet", "RWAutoSell.WardenSet", "간수 작업 지정", "false", false,
+            "wardenset", "iswarden", "warden"),
+        new("HasPermits", "RWAutoSell.HasPermits", "작위 허가 보유", "false", false,
+            "haspermits", "titlepermits", "permits"),
+        new("IncEqip", "RWAutoSell.IncEqip", "장착 물품 포함", "false", false,
+            "inceqip", "incequip", "includeequipped", "equippeditems"),
+        new("IncInv", "RWAutoSell.IncInv", "소지품 포함", "false", false,
+            "incinv", "includeinventory", "inventoryitems"),
+        new("AltShop", "RWAutoSell.AltShop", "대체 쇼핑 목록 동작", "false", false,
+            "altshop", "alternateshop", "alternateshopping")
+    };
+
+    private static readonly Lazy<IReadOnlyList<BoundOption>> boundOptions =
+        new(ResolveOptions);
+
+    private static readonly HashSet<string> missingOptionWarnings = new(StringComparer.Ordinal);
+
+    internal static void Draw(
+        Rect inRect,
+        AutoSellerPlusSettings settings,
+        ref Vector2 scrollPosition)
+    {
+        float width = Math.Max(0f, inRect.width - 18f);
+        float rowHeight = 32f;
+        float contentHeight = 28f + 30f + 52f + options.Length * rowHeight + 8f;
+
+        var viewRect = new Rect(inRect.x, inRect.y, inRect.width, inRect.height);
+        var contentRect = new Rect(0f, 0f, width, contentHeight);
+        Widgets.BeginScrollView(viewRect, ref scrollPosition, contentRect);
+
+        float y = 0f;
+        Widgets.Label(
+            new Rect(0f, y, width, 26f),
+            Translator.Translate("AutoSellerPlus_MapBehaviourDefaultsTitle").ToString());
+        y += 28f;
+
+        bool share = settings.DefaultShareSettlementSettings;
+        Widgets.CheckboxLabeled(
+            new Rect(0f, y, width, 28f),
+            Translator.Translate("AutoSellerPlus_ShareSettlementSettings").ToString(),
+            ref share);
+        settings.DefaultShareSettlementSettings = share;
+        y += 30f;
+
+        Text.Font = GameFont.Tiny;
+        Widgets.Label(
+            new Rect(24f, y, Math.Max(0f, width - 28f), 48f),
+            Translator.Translate("AutoSellerPlus_MapBehaviourDefaultsDesc"));
+        Text.Font = GameFont.Small;
+        y += 52f;
+
+        Map? currentMap = Find.CurrentMap;
+        ASMapComp? currentComp = currentMap?.GetComponent<ASMapComp>();
+
+        foreach (BoundOption bound in boundOptions.Value)
+        {
+            Option option = bound.Option;
+            string label = GetLabel(option);
+
+            if (bound.Member == null)
+            {
+                Widgets.Label(
+                    new Rect(0f, y, width, rowHeight),
+                    $"{label}  ({Translator.Translate("AutoSellerPlus_SettingUnavailable")})");
+                WarnMissingOption(option);
+                y += rowHeight;
+                continue;
+            }
+
+            if (option.IsNumeric)
+            {
+                DrawNumericOption(
+                    new Rect(0f, y, width, rowHeight),
+                    label,
+                    option,
+                    bound.Member,
+                    settings,
+                    currentComp);
+            }
+            else
+            {
+                DrawBooleanOption(
+                    new Rect(0f, y, width, rowHeight),
+                    label,
+                    option,
+                    bound.Member,
+                    settings,
+                    currentComp);
+            }
+
+            y += rowHeight;
+        }
+
+        Widgets.EndScrollView();
+    }
+
+    internal static void ApplyDefaults(ASMapComp component)
+    {
+        foreach (BoundOption bound in boundOptions.Value)
+        {
+            if (bound.Member == null ||
+                !AutoSellerPlusMod.Settings.MapBehaviourDefaults.TryGetValue(
+                    bound.Option.Id,
+                    out string? serializedValue))
+            {
+                continue;
+            }
+
+            try
+            {
+                object? converted = ConvertStoredValue(serializedValue, GetMemberType(bound.Member));
+                if (converted != null)
+                {
+                    SetMemberValue(bound.Member, component, converted);
+                }
+            }
+            catch (Exception exception)
+            {
+                Log.Error(
+                    $"[Auto Seller Plus] Could not apply map behaviour default '{bound.Option.Id}' " +
+                    $"to {bound.Member.Name}: {exception}");
+            }
+        }
+    }
+
+    private static void DrawBooleanOption(
+        Rect rect,
+        string label,
+        Option option,
+        MemberInfo member,
+        AutoSellerPlusSettings settings,
+        ASMapComp? currentComp)
+    {
+        bool value = TryReadCurrentValue(member, currentComp, out object? currentValue) &&
+                     currentValue is bool currentBool
+            ? currentBool
+            : TryGetStoredBoolean(settings, option, out bool storedValue)
+                ? storedValue
+                : bool.Parse(option.DefaultValue);
+
+        bool originalValue = value;
+        Widgets.CheckboxLabeled(rect, label, ref value);
+        if (value != originalValue)
+        {
+            settings.MapBehaviourDefaults[option.Id] = value.ToString();
+        }
+    }
+
+    private static void DrawNumericOption(
+        Rect rect,
+        string label,
+        Option option,
+        MemberInfo member,
+        AutoSellerPlusSettings settings,
+        ASMapComp? currentComp)
+    {
+        Type memberType = GetMemberType(member);
+        string value = settings.MapBehaviourDefaults.TryGetValue(option.Id, out string? storedValue)
+            ? storedValue
+            : TryReadCurrentValue(member, currentComp, out object? currentValue) && currentValue != null
+                ? Convert.ToString(currentValue, System.Globalization.CultureInfo.InvariantCulture) ?? option.DefaultValue
+                : option.DefaultValue;
+
+        Widgets.Label(new Rect(rect.x, rect.y, rect.width * 0.58f, rect.height), label);
+        string edited = Widgets.TextField(
+            new Rect(rect.x + rect.width * 0.60f, rect.y + 2f, rect.width * 0.34f, rect.height - 4f),
+            value);
+
+        if (TryParseNumeric(edited, memberType, out object? parsed) && parsed != null)
+        {
+            string normalized = Convert.ToString(parsed, System.Globalization.CultureInfo.InvariantCulture)
+                ?? option.DefaultValue;
+            settings.MapBehaviourDefaults[option.Id] = normalized;
+        }
+    }
+
+    private static bool TryGetStoredBoolean(
+        AutoSellerPlusSettings settings,
+        Option option,
+        out bool value)
+    {
+        if (settings.MapBehaviourDefaults.TryGetValue(option.Id, out string? stored) &&
+            bool.TryParse(stored, out value))
+        {
+            return true;
+        }
+
+        value = false;
+        return false;
+    }
+
+    private static bool TryReadCurrentValue(
+        MemberInfo member,
+        ASMapComp? component,
+        out object? value)
+    {
+        value = null;
+        if (component == null)
+        {
+            return false;
+        }
+
+        try
+        {
+            value = GetMemberValue(member, component);
+            return value != null;
+        }
+        catch (Exception exception)
+        {
+            Log.Warning(
+                $"[Auto Seller Plus] Could not read Auto Seller setting '{member.Name}' " +
+                $"from the current settlement: {exception.Message}");
+            return false;
+        }
+    }
+
+    private static IReadOnlyList<BoundOption> ResolveOptions()
+    {
+        List<MemberInfo> members = GetInstanceMembers()
+            .Where(member => IsSupportedSettingType(GetMemberType(member)))
+            .ToList();
+
+        var result = new List<BoundOption>(options.Length);
+        foreach (Option option in options)
+        {
+            MemberInfo? member = members
+                .Select(candidate => new
+                {
+                    Member = candidate,
+                    Score = GetMatchScore(candidate.Name, option.Aliases)
+                })
+                .Where(candidate => candidate.Score > 0)
+                .OrderByDescending(candidate => candidate.Score)
+                .Select(candidate => candidate.Member)
+                .FirstOrDefault();
+
+            result.Add(new BoundOption(option, member));
+        }
+
+        string found = string.Join(", ", result
+            .Where(entry => entry.Member != null)
+            .Select(entry => $"{entry.Option.Id}={entry.Member!.Name}"));
+        Log.Message(
+            $"[Auto Seller Plus] Resolved {result.Count(entry => entry.Member != null)}/{options.Length} " +
+            $"Auto Seller map behaviour defaults: {found}");
+
+        return result;
+    }
+
+    private static IEnumerable<MemberInfo> GetInstanceMembers()
+    {
+        for (Type? type = typeof(ASMapComp); type != null; type = type.BaseType)
+        {
+            foreach (FieldInfo field in type.GetFields(
+                         BindingFlags.Instance |
+                         BindingFlags.Public |
+                         BindingFlags.NonPublic |
+                         BindingFlags.DeclaredOnly))
+            {
+                if (!field.IsStatic && !field.IsInitOnly)
+                {
+                    yield return field;
+                }
+            }
+
+            foreach (PropertyInfo property in type.GetProperties(
+                         BindingFlags.Instance |
+                         BindingFlags.Public |
+                         BindingFlags.NonPublic |
+                         BindingFlags.DeclaredOnly))
+            {
+                MethodInfo? getter = property.GetGetMethod(true);
+                MethodInfo? setter = property.GetSetMethod(true);
+                if (getter != null &&
+                    setter != null &&
+                    !getter.IsStatic &&
+                    !setter.IsStatic &&
+                    property.GetIndexParameters().Length == 0)
+                {
+                    yield return property;
+                }
+            }
+        }
+    }
+
+    private static int GetMatchScore(string memberName, IEnumerable<string> aliases)
+    {
+        string normalizedName = Normalize(memberName);
+        int bestScore = 0;
+
+        foreach (string alias in aliases)
+        {
+            string normalizedAlias = Normalize(alias);
+            if (normalizedAlias.Length == 0)
+            {
+                continue;
+            }
+
+            int score = normalizedName.Equals(normalizedAlias, StringComparison.Ordinal)
+                ? 1000
+                : normalizedName.EndsWith(normalizedAlias, StringComparison.Ordinal)
+                    ? 900
+                    : normalizedName.Contains(normalizedAlias, StringComparison.Ordinal)
+                        ? 700
+                        : 0;
+            bestScore = Math.Max(bestScore, score);
+        }
+
+        return bestScore;
+    }
+
+    private static string Normalize(string value) =>
+        new(value.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+
+    private static bool IsSupportedSettingType(Type type) =>
+        type == typeof(bool) ||
+        type == typeof(int) ||
+        type == typeof(float) ||
+        type == typeof(double);
+
+    private static Type GetMemberType(MemberInfo member) => member switch
+    {
+        FieldInfo field => field.FieldType,
+        PropertyInfo property => property.PropertyType,
+        _ => throw new InvalidOperationException($"Unsupported member type: {member.MemberType}")
+    };
+
+    private static object? GetMemberValue(MemberInfo member, object instance) => member switch
+    {
+        FieldInfo field => field.GetValue(instance),
+        PropertyInfo property => property.GetValue(instance),
+        _ => null
+    };
+
+    private static void SetMemberValue(MemberInfo member, object instance, object value)
+    {
+        switch (member)
+        {
+            case FieldInfo field:
+                field.SetValue(instance, value);
+                break;
+            case PropertyInfo property:
+                property.SetValue(instance, value);
+                break;
+        }
+    }
+
+    private static object? ConvertStoredValue(string value, Type targetType)
+    {
+        if (targetType == typeof(bool) && bool.TryParse(value, out bool boolean))
+        {
+            return boolean;
+        }
+
+        if (targetType == typeof(int) &&
+            int.TryParse(value, System.Globalization.NumberStyles.Integer,
+                System.Globalization.CultureInfo.InvariantCulture, out int integer))
+        {
+            return integer;
+        }
+
+        if (targetType == typeof(float) &&
+            float.TryParse(value, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out float single))
+        {
+            return single;
+        }
+
+        if (targetType == typeof(double) &&
+            double.TryParse(value, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out double number))
+        {
+            return number;
+        }
+
+        return null;
+    }
+
+    private static bool TryParseNumeric(string value, Type targetType, out object? parsed)
+    {
+        parsed = ConvertStoredValue(value, targetType);
+        return parsed != null;
+    }
+
+    private static string GetLabel(Option option)
+    {
+        string translated = Translator.Translate(option.TranslationKey).ToString();
+        return string.IsNullOrWhiteSpace(translated) || translated == option.TranslationKey
+            ? option.FallbackLabel
+            : translated;
+    }
+
+    private static void WarnMissingOption(Option option)
+    {
+        if (missingOptionWarnings.Add(option.Id))
+        {
+            Log.Warning(
+                $"[Auto Seller Plus] Could not find the Auto Seller ASMapComp member for map behaviour option " +
+                $"'{option.Id}'. The option is visible but cannot be applied until the Auto Seller member is mapped.");
+        }
+    }
+}
+
+/// <summary>
 /// The constructor value is only a fallback. When a save contains its own
 /// sharedcomp value, Auto Seller's normal Scribe loading replaces this default.
 /// </summary>
@@ -1010,5 +1468,30 @@ internal static class AutoSellerPlusSettlementSettingsDefaultPatch
     private static void Postfix(ASGameComp __instance)
     {
         __instance.sharedcomp = AutoSellerPlusMod.Settings.DefaultShareSettlementSettings;
+    }
+}
+
+/// <summary>
+/// Apply the saved map behaviour defaults to newly constructed settlement
+/// components. Values loaded from an existing save are restored afterwards by
+/// Auto Seller's normal Scribe loading process.
+/// </summary>
+[HarmonyPatch]
+internal static class AutoSellerPlusMapBehaviourDefaultsPatch
+{
+    private static MethodBase TargetMethod() =>
+        typeof(ASMapComp).GetConstructors(
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .FirstOrDefault(candidate =>
+            {
+                ParameterInfo[] parameters = candidate.GetParameters();
+                return parameters.Length == 1 && parameters[0].ParameterType == typeof(Map);
+            })
+        ?? throw new MissingMethodException(typeof(ASMapComp).FullName, ".ctor(Map)");
+
+    [HarmonyPostfix]
+    private static void Postfix(ASMapComp __instance)
+    {
+        AutoSellerPlusMapBehaviourDefaults.ApplyDefaults(__instance);
     }
 }
