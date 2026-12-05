@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
   <name>Auto Seller Plus By Lilly</name>
   <packageId>lilly.autosellerplus</packageId>
@@ -6,18 +6,40 @@
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
-  <description>Extends Auto Seller with named rule presets, sell/buy threshold labels, settlement setting defaults, and recovery safeguards for saved games after mod-list changes.
+  <description>Extends Auto Seller with rule presets, clearer rule labels, settlement defaults, and recovery support for existing saves.
 
 Features:
-- Save, overwrite, delete, and load Auto Seller rule presets.
-- Append presets to existing rules or replace the current rule list.
-- Show sell counts and buy thresholds with thousands separators.
+- Save, overwrite, delete, and load named rule presets.
+- Append preset rules to the current list or replace the current list.
+- Display sell counts and buy thresholds with thousands separators.
 - Configure the default for sharing settlement settings.
-- Keep the Auto Seller window, settings button, and empty list visible even when rule components cannot be initialized.
-- Rebuild Auto Seller tabs for the selected settlement and log drawing failures.
-- Clean stale Auto Seller category references and diagnose trade-window binding failures.
+- Rebuild settlement-specific rule tabs from registered and already-loaded map components.
+- Keep the Auto Seller toolbar and an empty rule-list area available if rule components are missing.
+- Attempt to restore the built-in settlement rule component so new rules can still be created.
+- Recover access to settlement options when the normal rule-tab initialization is incomplete.
+- Clean stale Auto Seller category references.
+- Prevent duplicate Dynamic Trade Interface bindings and provide additional binding diagnostics.
 
-Auto Seller의 규칙 프리셋 저장·불러오기, 판매/구매 기준 표시, 정착지 설정 기본값, 모드 목록 변경 후 기존 세이브의 창 복구 기능을 제공합니다.</description>
+Important:
+If the built-in ASMapComp is missing, the recovery system may create a new empty component. This does not guarantee that rule data stored elsewhere in an existing save is recovered or migrated.
+
+한국어:
+Auto Seller에 규칙 프리셋 관리, 규칙 기준 표시, 정착지 설정 기본값 및 기존 세이브의 규칙 창 복구 기능을 추가합니다.
+
+주요 기능:
+- 규칙 프리셋 저장, 덮어쓰기, 삭제 및 불러오기
+- 기존 규칙에 프리셋 추가 또는 전체 교체
+- 판매 수량과 구매 기준에 천 단위 구분 기호 표시
+- 정착지 설정 공유 기본값 지정
+- 등록 목록 및 실제 지도 구성 요소를 확인해 정착지별 규칙 탭 복구
+- 규칙 구성 요소가 누락되어도 툴바와 빈 규칙 목록 영역 유지
+- 기본 정착지 규칙 구성 요소 복구를 시도해 새 규칙 작성 지원
+- 규칙 탭 초기화가 불완전한 경우에도 정착지 설정 창 접근 시도
+- 오래된 Auto Seller 카테고리 참조 정리
+- Dynamic Trade Interface 중복 바인딩 방지 및 추가 진단
+
+주의:
+기본 ASMapComp가 누락된 경우 새 빈 구성 요소가 생성될 수 있습니다. 기존 세이브의 다른 위치에 저장된 규칙 데이터까지 자동 복구되거나 이전된다는 의미는 아닙니다.</description>
   <modDependencies>
     <li>
       <packageId>Supes.AutoSeller.Core</packageId>
