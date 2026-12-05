@@ -1,5 +1,6 @@
 v1.2.9
 
+- Recover IRuleComp types directly from the loaded map component collection when Auto Seller's shared rule registry omits them.
 - Keep the settlement and rule-tab areas initialized when Auto Seller has no usable rule components.
 - Add a fallback toolbar with settlement settings and a manual rule re-scan button; component-dependent actions remain visible but disabled.
 - Always draw the list panel, leaving it empty instead of replacing the window with a no-rules message.
