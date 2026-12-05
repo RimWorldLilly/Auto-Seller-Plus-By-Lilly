@@ -5,6 +5,7 @@ v1.2.13
 - Correct the eleven options to match Auto Seller's persisted settings, including AI trade notifications and post-fraction checking.
 - Remove pawn status indicators (Preferred, Warden, and permits) from the default-setting list; preserve the map-specific negotiator ID list.
 - Align defaults with Auto Seller's own ASMapSettingComp defaults and preserve values restored from existing saves.
+- Restrict the repetition default to Auto Seller's supported 1–5 range.
 
 ----------------------------------------
 
