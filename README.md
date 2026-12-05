@@ -1,6 +1,6 @@
 # Auto Seller Plus By Lilly
 
-**RimWorld 1.7용 Auto Seller 확장 모드 · 현재 버전 1.2.16**
+**RimWorld 1.7용 Auto Seller 확장 모드 · 현재 버전 1.2.17**
 
 Auto Seller의 규칙 프리셋 관리, 규칙 행의 판매/구매 기준 표시, 기존 세이브에서 정착지 규칙 UI 복구 및 거래 창 바인딩 호환 처리를 제공합니다.
 
