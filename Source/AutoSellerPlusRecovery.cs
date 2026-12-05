@@ -1065,7 +1065,7 @@ internal static class AutoSellerPlusMapBehaviourDefaults
     {
         float width = Math.Max(0f, inRect.width - 18f);
         float rowHeight = 32f;
-        float contentHeight = 28f + 30f + 52f + options.Length * rowHeight + 8f;
+        float contentHeight = 48f + 8f + 28f + options.Length * rowHeight + rowHeight + 8f;
 
         const float topPadding = 42f;
         var viewRect = new Rect(
@@ -1076,26 +1076,19 @@ internal static class AutoSellerPlusMapBehaviourDefaults
         var contentRect = new Rect(0f, 0f, width, contentHeight);
         Widgets.BeginScrollView(viewRect, ref scrollPosition, contentRect);
 
+        // Keep the explanatory text at the top of the settings section.
         float y = 0f;
-        Widgets.Label(
-            new Rect(0f, y, width, 26f),
-            Translator.Translate("AutoSellerPlus_MapBehaviourDefaultsTitle").ToString());
-        y += 28f;
-
-        bool share = settings.DefaultShareSettlementSettings;
-        Widgets.CheckboxLabeled(
-            new Rect(0f, y, width, 28f),
-            Translator.Translate("AutoSellerPlus_ShareSettlementSettings").ToString(),
-            ref share);
-        settings.DefaultShareSettlementSettings = share;
-        y += 30f;
-
         Text.Font = GameFont.Tiny;
         Widgets.Label(
             new Rect(24f, y, Math.Max(0f, width - 28f), 48f),
             Translator.Translate("AutoSellerPlus_MapBehaviourDefaultsDesc"));
         Text.Font = GameFont.Small;
-        y += 52f;
+        y += 56f;
+
+        Widgets.Label(
+            new Rect(0f, y, width, 26f),
+            Translator.Translate("AutoSellerPlus_MapBehaviourDefaultsTitle").ToString());
+        y += 28f;
 
         Map? currentMap = Find.CurrentMap;
         ASMapSettingComp? currentSettings = currentMap?.GetComponent<ASMapComp>()?.MSettings;
@@ -1111,11 +1104,8 @@ internal static class AutoSellerPlusMapBehaviourDefaults
                     new Rect(0f, y, width, rowHeight),
                     $"{label}  ({Translator.Translate("AutoSellerPlus_SettingUnavailable")})");
                 WarnMissingOption(option);
-                y += rowHeight;
-                continue;
             }
-
-            if (option.IsNumeric)
+            else if (option.IsNumeric)
             {
                 DrawNumericOption(
                     new Rect(0f, y, width, rowHeight),
@@ -1137,6 +1127,19 @@ internal static class AutoSellerPlusMapBehaviourDefaults
             }
 
             y += rowHeight;
+
+            // Match Auto Seller's original behaviour dialog order:
+            // PostFractionCheck -> SharedGlobally -> Repitition.
+            if (option.Id == "PostFractionCheck")
+            {
+                bool shareRuleSet = settings.DefaultShareSettlementSettings;
+                Widgets.CheckboxLabeled(
+                    new Rect(0f, y, width, rowHeight),
+                    Translator.Translate("AutoSellerPlus_ShareSettlementSettings").ToString(),
+                    ref shareRuleSet);
+                settings.DefaultShareSettlementSettings = shareRuleSet;
+                y += rowHeight;
+            }
         }
 
         Widgets.EndScrollView();
