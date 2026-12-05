@@ -114,7 +114,7 @@ Auto Seller Plus의 복구 패치:
 | `AutoSellerPlusSafeWindowContentsPatch` | `DoWindowContents` | 사용 가능한 탭을 그리고 목록을 상단 버튼보다 먼저 생성; 예외 시 안내와 로그 표시 |
 | `AutoSellerPlusSafeDoTabPatch` | `DoTab` | null 목록을 그리지 않도록 방어 |
 
-규칙 탭의 `ASTab.Index`는 `AutoSellerPlusWindowAccess.GetRuleTypes(map)`가 반환하는 정규화된 유형 목록의 인덱스입니다. 이 목록은 `ASLibMod.GetBaseRules`를 중복 제거한 뒤, 해당 지도에 `ASMapComp`가 존재하지만 공용 목록에서 누락된 경우 `ASMapComp`를 끝에 추가합니다. 탭 정렬은 `Priority`와 정규화된 목록 인덱스를 사용하므로 우선순위가 중복되어도 정렬 목록 키 충돌이 발생하지 않습니다.
+규칙 탭의 `ASTab.Index`는 `AutoSellerPlusWindowAccess.GetRuleTypes(map)`가 반환하는 정규화된 유형 목록의 인덱스입니다. 이 목록은 `ASLibMod.GetBaseRules`를 중복 제거한 뒤, `Map.components` 필드/속성을 리플렉션으로 열거해 실제 지도에 남아 있는 모든 `IRuleComp` 구현 유형을 추가합니다. 이로써 공유 규칙 등록 목록이 비어 있거나 일부 항목이 빠져도 실제 지도 구성 요소에 연결된 규칙 탭을 복구합니다. 이후에도 `ASMapComp`가 존재하지만 누락된 경우 마지막 fallback으로 추가합니다. 탭 정렬은 `Priority`와 정규화된 목록 인덱스를 사용하므로 우선순위가 중복되어도 정렬 목록 키 충돌이 발생하지 않습니다.
 
 `ASMapComp`는 Auto Seller 기본 정착지 거래 규칙과 맵 동작 설정(`OptionName`, `OptionsWindow`)을 제공하는 지도 구성 요소입니다. 따라서 일부 확장 규칙 구성 요소가 사라져도 `ASMapComp`가 있으면 기본 거래 탭과 설정 버튼을 유지해야 합니다.
 
