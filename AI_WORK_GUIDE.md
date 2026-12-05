@@ -6,7 +6,7 @@
 
 - 저장소: `RimWorldLilly/Auto-Seller-Plus-By-Lilly`
 - 게임: RimWorld 1.7
-- 현재 모드 버전: `1.2.11`
+- 현재 모드 버전: `1.2.12`
 - 표시 이름: `Auto Seller Plus By Lilly`
 - Package ID: `lilly.autosellerplus`
 - 어셈블리: `AutoSellerPlusByLilly.dll`
@@ -80,6 +80,15 @@ Build.bat
 - 불러오기 성공 후 `ASLibMod.GuiRefresh = true`로 UI를 갱신합니다.
 - 프리셋은 특정 `IRuleComp`에 붙어 있는 `ASRule` 컬렉션이므로 규칙 구성 요소 종류 간 호환성을 보장하지 않습니다.
 
+### 4.2 11개 맵 동작 기본값
+
+- 사용자 설정은 AutoSellerPlusSettings.MapBehaviourDefaults에 ASMapComp 멤버 이름을 키로 저장합니다.
+- 대상 UI 항목: Stacktoggle, AIToggle, Allowpartial, IncludeUnavailable, Repitition, Prefered, WardenSet, HasPermits, IncEqip, IncInv, AltShop.
+- Repitition은 숫자형으로 처리하며 나머지 항목은 bool 체크박스로 표시합니다.
+- 멤버는 ASMapComp의 public/private instance field 및 읽기/쓰기 property에서 이름 별칭으로 탐색합니다. 이 방식으로 upstream 어셈블리의 private 멤버 이름에 직접 컴파일 의존성을 만들지 않습니다.
+- 새 ASMapComp(Map) 생성자 Postfix에서 사용자 기본값을 적용합니다. 기존 세이브의 ASMapComp는 이후 정상 Scribe 로딩이 저장된 값을 복구해야 하므로 사용자 기본값이 기존 설정을 덮어쓰지 않는 구조입니다.
+- Auto Seller 버전의 멤버 이름이 별칭에 맞지 않으면 해당 항목은 UI에 연결 불가로 표시되고 로그에 경고합니다. 로그의 Resolved X/11 값과 연결 목록을 먼저 확인합니다.
+- DefaultShareSettlementSettings는 별도로 ASGameComp.sharedcomp 생성 기본값을 제어합니다.
 ### 4.2 규칙 행 라벨
 
 `AutoSellerPlusRuleRowLabelPatch`는 `RuleRowUI.DrawRow`의 `object.ToString()` 호출을 `GetRuleDisplayLabel`로 바꿉니다. 대상이 `ASRule`이면 원래 이름 뒤에 `SellCount`와 `BuyPoint`를 `N0`/InvariantCulture 형식으로 추가합니다.
@@ -88,7 +97,7 @@ Build.bat
 
 `AutoSellerPlusSettings.DefaultShareSettlementSettings`는 모드 설정에 저장됩니다. `AutoSellerPlusSettlementSettingsDefaultPatch`가 `ASGameComp(Game)` 생성자 뒤에 이 기본값을 적용합니다. 의도는 저장 데이터가 없는 새 컴포넌트의 기본값을 제공하는 것입니다. 기존 세이브에서 Scribe가 읽어온 `sharedcomp`가 이 기본값보다 우선하는지 런타임 회귀 테스트를 유지해야 합니다.
 
-1.2.11 UI 배치:
+1.2.12 UI 배치:
 
 - `AutoSellerPlusSettings.Draw(Rect inRect)`는 `contentY = inRect.y + 42f`를 사용합니다.
 - 체크박스 높이는 30px입니다.
@@ -170,7 +179,7 @@ Build.bat
 
 ### 5.6 모드 옵션 제목 겹침 수정
 
-1.2.11에서 `AutoSellerPlusSettings.Draw`는 `inRect`의 x/y/width를 기준으로 렌더링하고, 제목 아래 42px 여백 후 체크박스와 설명을 배치합니다. `new Rect(0, 0, ...)`처럼 옵션 창의 절대 원점에 컨트롤을 고정하지 않습니다.
+1.2.12에서 `AutoSellerPlusSettings.Draw`는 `inRect`의 x/y/width를 기준으로 렌더링하고, 제목 아래 42px 여백 후 체크박스와 설명을 배치합니다. `new Rect(0, 0, ...)`처럼 옵션 창의 절대 원점에 컨트롤을 고정하지 않습니다.
 
 ## 6. Dynamic Trade Interface 바인딩
 
@@ -252,8 +261,8 @@ Build.bat
 
 ## 10. 현재 검증 상태
 
-- 저장소의 `About/About.xml`, `CHANGELOG.txt`, `README.md`, `AI_WORK_GUIDE.md`는 현재 버전 `1.2.11`을 기준으로 관리합니다.
-- 1.2.11 설정 배치 수정은 소스에서 42px 상단 여백으로 구현된 것을 확인했습니다.
+- 저장소의 `About/About.xml`, `CHANGELOG.txt`, `README.md`, `AI_WORK_GUIDE.md`는 현재 버전 `1.2.12`을 기준으로 관리합니다.
+- 1.2.12 설정 배치 수정은 소스에서 42px 상단 여백으로 구현된 것을 확인했습니다.
 - 현재 작업에서 GitHub 소스와 문서를 대조했지만 사용자의 로컬 RimWorld 설치본으로 빌드/런타임 테스트를 실행하지 않았습니다. 성공했다고 기록하지 않습니다.
 
 ## 11. 작업 규칙
