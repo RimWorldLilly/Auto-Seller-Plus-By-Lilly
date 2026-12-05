@@ -3,6 +3,7 @@ v1.2.7
 - Build rule tabs from components present on the selected settlement only.
 - Initialize and recover the selected rule list during window rendering to prevent empty content after loading a changed save.
 - Show a visible rendering error message and log the exception when the Auto Seller window cannot be drawn.
+- Add README.md and AI_WORK_GUIDE.md with usage, build, troubleshooting, and handoff documentation.
 
 ----------------------------------------
 
