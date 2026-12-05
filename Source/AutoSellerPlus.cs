@@ -12,9 +12,20 @@ namespace AutoSellerPlusByLilly;
 
 public sealed class AutoSellerPlusMod : Mod
 {
+    public static AutoSellerPlusSettings Settings { get; private set; } = new();
+
     public AutoSellerPlusMod(ModContentPack content) : base(content)
     {
+        Settings = GetSettings<AutoSellerPlusSettings>();
         new Harmony("lilly.autosellerplus").PatchAll(typeof(AutoSellerPlusMod).Assembly);
+    }
+
+    public override string SettingsCategory() =>
+        Translator.Translate("AutoSellerPlus_SettingsCategory").ToString();
+
+    public override void DoSettingsWindowContents(Rect inRect)
+    {
+        Settings.Draw(inRect);
     }
 }
 
