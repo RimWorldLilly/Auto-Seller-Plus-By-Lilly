@@ -81,9 +81,9 @@ RimWorld by Ludeon Studios/
 - `[Auto Seller Plus] Auto Seller window rendering failed`
 - `ASBindFail`
 
-다음 경고는 Dynamic Trade Interface에 대한 중복 자동 바인딩을 차단했다는 뜻이며, 그 자체로 오류를 의미하지 않습니다.
+다음 정보 로그는 Dynamic Trade Interface에 대한 중복 자동 바인딩을 차단했다는 뜻이며, 그 자체로 오류를 의미하지 않습니다. 같은 필드에 대해서는 한 번만 기록됩니다.
 
-`Disabled duplicate generic Auto Seller binding for DynamicTradeInterface...`
+`Compatibility: disabled duplicate generic Auto Seller binding for DynamicTradeInterface...`
 
 ## 빌드
 
