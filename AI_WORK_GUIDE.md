@@ -10,7 +10,7 @@
 - Package ID: `lilly.autosellerplus`
 - 어셈블리: `AutoSellerPlusByLilly.dll`
 - 루트 네임스페이스: `AutoSellerPlusByLilly`
-- 현재 모드 버전: `1.2.8`
+- 현재 모드 버전: `1.2.9`
 - 대상 프레임워크: `net10.0`
 - Harmony ID: `lilly.autosellerplus`
 
