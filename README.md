@@ -1,0 +1,101 @@
+# Auto Seller Plus By Lilly
+
+**RimWorld 1.7용 Auto Seller 확장 모드**
+
+Auto Seller의 자동 판매 규칙을 프리셋으로 저장·불러오고, 기존 세이브와 정착지 구성 변경에 따른 창 초기화 문제를 보완합니다.
+
+## 요구 모드
+
+- RimWorld 1.7
+- Harmony
+- Auto Seller (Workshop ID: `1440321094`)
+
+모드 로드 순서는 Auto Seller와 Harmony 뒤에 오도록 설정되어 있습니다.
+
+## 기능
+
+### 규칙 프리셋
+
+Auto Seller 창의 규칙 탭에서 다음 기능을 사용할 수 있습니다.
+
+- **규칙 저장**: 현재 선택된 규칙 구성 요소의 규칙을 이름 있는 XML 프리셋으로 저장합니다.
+- **규칙 불러오기**: 저장된 프리셋을 선택해 현재 규칙 목록에 적용합니다.
+- **덮어쓰기 / 추가**: 불러오기 창의 옵션을 켜면 기존 규칙을 교체하고, 끄면 기존 규칙 뒤에 규칙을 추가합니다.
+- **프리셋 관리**: 저장 창에서 기존 프리셋을 덮어쓰거나 삭제할 수 있습니다.
+
+프리셋은 다음 경로에 저장됩니다.
+
+```text
+RimWorld by Ludeon Studios/
+└─ Config/
+   └─ Auto Seller Plus By Lilly/
+      └─ Presets/
+         └─ <프리셋 이름>.xml
+```
+
+프리셋은 현재 선택한 규칙 구성 요소의 규칙을 대상으로 합니다. 다른 종류의 규칙 구성 요소에 만든 프리셋을 무조건 호환되는 것으로 간주하지 않습니다.
+
+### 규칙 표시
+
+- 규칙 이름 옆에 판매 수량과 구매 기준을 표시합니다.
+- 판매 수량과 구매 기준에는 천 단위 구분 기호를 사용합니다.
+
+표시 예시: `규칙 이름 ( 1,000 / 250 )`
+
+### 정착지 설정 공유 기본값
+
+모드 설정의 **맵 동작: 정착지 설정 공유 기본값**으로 새 게임의 기본값을 정할 수 있습니다.
+
+- 기본값은 체크 해제입니다.
+- 세이브에 이미 저장된 공유 설정은 기존 저장값이 우선합니다.
+- 저장된 값이 없는 경우에만 이 모드 설정값을 초기 기본값으로 사용합니다.
+
+### 기존 세이브 및 카테고리 데이터 보완
+
+- 활성 모드 목록이 바뀐 세이브에서 Auto Seller 창을 다시 초기화하고, 선택한 정착지에 실제 존재하는 규칙 구성 요소만 표시합니다.
+- 누락된 규칙 구성 요소나 중복 우선순위로 인해 창 전체가 비정상 상태가 되는 상황을 방어합니다.
+- Auto Seller 카테고리 선택 데이터에 남은 오래된 `ThingCategoryDef` 참조를 정리합니다.
+- Auto Seller의 창 바인딩 과정에서 발생하는 `ASBindFail`에 추가 진단 로그를 남깁니다.
+- Dynamic Trade Interface의 중복 창 바인딩과 선언되지 않은 `PostOpen` 훅을 방어합니다.
+
+## 창이 비어 있거나 규칙이 표시되지 않을 때
+
+1. 모드 버전이 1.2.7인지 확인합니다.
+2. 기존 세이브에서 Auto Seller 창을 다시 열어 봅니다.
+3. 화면에 `Initialising`이 표시되면 Auto Seller 필터 라이브러리의 초기화가 끝나지 않은 상태입니다.
+4. `현재 정착지에 사용할 수 있는 자동 판매 규칙이 없습니다.`가 표시되면 선택된 정착지에 등록된 규칙 구성 요소가 없는 상태입니다.
+5. 창 그리기 오류 안내가 표시되면 `Player.log`에서 아래 로그를 확인합니다.
+
+주요 로그 문자열:
+
+- `[Auto Seller Plus] Auto Seller is still initializing`
+- `[Auto Seller Plus] Rebuilt Auto Seller rule tabs`
+- `[Auto Seller Plus] Could not rebuild rule tabs`
+- `[Auto Seller Plus] Auto Seller window rendering failed`
+- `ASBindFail`
+
+다음 경고는 Dynamic Trade Interface에 대한 중복 자동 바인딩을 차단했다는 뜻이며, 그 자체로 오류를 의미하지 않습니다.
+
+`Disabled duplicate generic Auto Seller binding for DynamicTradeInterface...`
+
+## 빌드
+
+저장소 루트의 `Build.bat`를 실행합니다.
+
+```bat
+Build.bat
+```
+
+프로젝트는 `.NET 10` 타깃(`net10.0`)입니다. 빌드 결과 DLL은 다음 경로에 생성됩니다.
+
+```text
+1.7/Assemblies/AutoSellerPlusByLilly.dll
+```
+
+참조 경로는 `Source/AutoSellerPlus.csproj`에서 모드 폴더 위치를 기준으로 계산합니다. 게임 루트의 `Assembly-CSharp.dll`과 `UnityStubs.dll`, Harmony 및 Auto Seller Workshop 어셈블리를 참조합니다.
+
+빌드 환경에 필요한 게임 및 Workshop 모드가 설치되어 있어야 합니다.
+
+## 검증 상태
+
+1.2.7의 창 초기화 및 그리기 복구 코드는 저장소에 반영되어 있습니다. 다만 실제 게임에서의 빌드와 기존 세이브 실행 검증은 별도로 확인해야 합니다.
