@@ -557,8 +557,8 @@ internal sealed class RulePresetLoadDialog : Window
                         displayName,
                         overwriteExistingRules))
                     {
-                        Close();
                         Widgets.EndScrollView();
+                        Close();
                         return;
                     }
                 }
@@ -583,6 +583,16 @@ internal sealed class RulePresetLoadDialog : Window
             Widgets.EndScrollView();
         }
 
+        float buttonWidth = 120f;
+        float buttonY = inRect.height - 40f;
+        if (Widgets.ButtonText(
+                new Rect(inRect.width - buttonWidth, buttonY, buttonWidth, 35f),
+                Translator.Translate("AutoSellerPlus_Cancel")))
+        {
+            Close();
+        }
+    }
+
     private void RefreshPresetFiles()
     {
         presetFiles = RulePresetStorage.GetPresetFiles();
@@ -606,16 +616,6 @@ internal sealed class RulePresetLoadDialog : Window
             Messages.Message(
                 Translator.Translate("AutoSellerPlus_DeleteFailed").ToString(),
                 MessageTypeDefOf.RejectInput);
-        }
-    }
-
-        float buttonWidth = 120f;
-        float buttonY = inRect.height - 40f;
-        if (Widgets.ButtonText(
-                new Rect(inRect.width - buttonWidth, buttonY, buttonWidth, 35f),
-                Translator.Translate("AutoSellerPlus_Cancel")))
-        {
-            Close();
         }
     }
 }
