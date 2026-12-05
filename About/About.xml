@@ -13,6 +13,7 @@ Features:
 - Append presets to existing rules or replace the current rule list.
 - Show sell counts and buy thresholds with thousands separators.
 - Configure the default for sharing settlement settings.
+- Keep the built-in settlement trading rules, list, and options available when the shared rule registry is incomplete.
 - Rebuild Auto Seller tabs for the selected settlement and log drawing failures.
 - Clean stale Auto Seller category references and diagnose trade-window binding failures.
 
@@ -31,5 +32,5 @@ Auto Seller의 규칙 프리셋 저장·불러오기, 판매/구매 기준 표�
     <li>Supes.AutoSeller.Core</li>
     <li>brrainz.harmony</li>
   </loadAfter>
-  <modVersion>1.2.7</modVersion>
+  <modVersion>1.2.8</modVersion>
 </ModMetaData>
