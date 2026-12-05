@@ -822,8 +822,8 @@ internal static class AutoSellerPlusSafeDoTabPatch
             return true;
         }
 
+        // No usable rule component: preserve the tab body as an empty panel.
         Widgets.DrawLineHorizontal(15f, inrect.y, inrect.width - 30f);
-        AutoSellerPlusWindowAccess.ShowNoRulesMessage(inrect);
         return false;
     }
 }
