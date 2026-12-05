@@ -50,6 +50,7 @@ internal static class AutoSellerPlusWindowAccess
 {
     private static readonly HashSet<int> reportedMapCompFallbackTiles = new();
     private static readonly HashSet<string> reportedDiscoveredRuleComponents = new(StringComparer.Ordinal);
+    private static readonly HashSet<int> reportedDefaultComponentFailures = new();
 
     internal static readonly FieldInfo ColonyField =
         AccessTools.Field(typeof(MainTabWindow_AutoSell), "Colony")
@@ -143,8 +144,11 @@ internal static class AutoSellerPlusWindowAccess
 
             if (constructor == null)
             {
-                Log.Error(
-                    "[Auto Seller Plus] Could not create the built-in ASMapComp because no constructor accepting Map was found.");
+                if (reportedDefaultComponentFailures.Add(map.Tile.tileId))
+                {
+                    Log.Error(
+                        "[Auto Seller Plus] Could not create the built-in ASMapComp because no constructor accepting Map was found.");
+                }
                 return null;
             }
 
@@ -180,7 +184,10 @@ internal static class AutoSellerPlusWindowAccess
         }
         catch (Exception exception)
         {
-            Log.Error($"[Auto Seller Plus] Could not create a fallback ASMapComp for settlement tile {map.Tile}: {exception}");
+            if (reportedDefaultComponentFailures.Add(map.Tile.tileId))
+            {
+                Log.Error($"[Auto Seller Plus] Could not create a fallback ASMapComp for settlement tile {map.Tile}: {exception}");
+            }
             return null;
         }
     }
