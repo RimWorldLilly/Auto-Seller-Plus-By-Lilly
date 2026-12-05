@@ -1,108 +1,111 @@
 # Auto Seller Plus By Lilly
 
-**RimWorld 1.7용 Auto Seller 확장 모드**
+**RimWorld 1.7용 Auto Seller 확장 모드 · 현재 버전 1.2.11**
 
-Auto Seller의 자동 판매 규칙을 프리셋으로 저장·불러오고, 기존 세이브와 정착지 구성 변경에 따른 창 초기화 문제를 보완합니다.
+Auto Seller의 규칙 프리셋 관리, 규칙 행의 판매/구매 기준 표시, 기존 세이브에서 정착지 규칙 UI 복구 및 거래 창 바인딩 호환 처리를 제공합니다.
 
-## 요구 모드
+## 요구 모드 및 빌드
 
 - RimWorld 1.7
-- Harmony
+- Harmony (Workshop ID: `2009463077`)
 - Auto Seller (Workshop ID: `1440321094`)
 
-모드 로드 순서는 Auto Seller와 Harmony 뒤에 오도록 설정되어 있습니다.
-
-## 기능
-
-### 규칙 프리셋
-
-Auto Seller 창의 규칙 탭에서 다음 기능을 사용할 수 있습니다.
-
-- **규칙 저장**: 현재 선택된 규칙 구성 요소의 규칙을 이름 있는 XML 프리셋으로 저장합니다.
-- **규칙 불러오기**: 저장된 프리셋을 선택해 현재 규칙 목록에 적용합니다.
-- **덮어쓰기 / 추가**: 불러오기 창의 옵션을 켜면 기존 규칙을 교체하고, 끄면 기존 규칙 뒤에 규칙을 추가합니다.
-- **프리셋 관리**: 저장 창에서 기존 프리셋을 덮어쓰거나 삭제할 수 있습니다.
-
-프리셋은 다음 경로에 저장됩니다.
-
-```text
-RimWorld by Ludeon Studios/
-└─ Config/
-   └─ Auto Seller Plus By Lilly/
-      └─ Presets/
-         └─ <프리셋 이름>.xml
-```
-
-프리셋은 현재 선택한 규칙 구성 요소의 규칙을 대상으로 합니다. 다른 종류의 규칙 구성 요소에 만든 프리셋을 무조건 호환되는 것으로 간주하지 않습니다.
-
-### 규칙 표시
-
-- 규칙 이름 옆에 판매 수량과 구매 기준을 표시합니다.
-- 판매 수량과 구매 기준에는 천 단위 구분 기호를 사용합니다.
-
-표시 예시: `규칙 이름 ( 1,000 / 250 )`
-
-### 정착지 설정 공유 기본값
-
-모드 설정의 **맵 동작: 정착지 설정 공유 기본값**으로 새 게임의 기본값을 정할 수 있습니다.
-
-- 기본값은 체크 해제입니다.
-- 세이브에 이미 저장된 공유 설정은 기존 저장값이 우선합니다.
-- 저장된 값이 없는 경우에만 이 모드 설정값을 초기 기본값으로 사용합니다.
-
-### 기존 세이브 및 카테고리 데이터 보완
-
-- 활성 모드 목록이 바뀐 세이브에서 Auto Seller 창을 다시 초기화하고, 선택한 정착지에 실제 존재하는 규칙 구성 요소만 표시합니다.
-- 일부 규칙 구성 요소가 누락되어도 남아 있는 규칙 목록은 계속 표시합니다.
-- 기본 거래 규칙을 보유하는 `ASMapComp`가 지도에 존재하지만 공용 규칙 유형 목록에서 빠진 경우 해당 탭을 복구합니다.
-- 공용 규칙 유형 목록에서 빠진 `IRuleComp`가 지도에 실제로 남아 있으면 지도 컴포넌트 목록을 직접 조사해 탭과 기존 규칙 목록을 복구합니다.
-- 사용할 수 있는 규칙 구성 요소가 하나도 없더라도 정착지 탭, 가상 규칙 탭, 툴바 및 빈 목록 영역을 유지합니다.
-- 규칙 구성 요소가 전혀 없다면 기본 `ASMapComp`를 지도에 복구 생성하고 Auto Seller의 `MapGenerated` 등록 콜백을 실행해 새 규칙 작성, 가져오기, 프리셋 기능을 사용할 수 있도록 합니다. 복구가 실패해도 새 규칙 버튼은 비활성화하지 않고 클릭할 때 컴포넌트 생성을 다시 시도합니다. 저장/불러오기/가져오기는 실제 컴포넌트가 만들어지기 전까지 비활성화됩니다.
-- 설정 버튼은 Auto Seller의 `ASDialog_Behaviour(Map)`를 리플렉션으로 열어 기본 `ASMapComp`가 누락된 경우에도 접근을 시도합니다.
-- 사용 가능한 규칙 탭이 있으면 규칙 목록을 먼저 생성한 뒤 상단의 생성/가져오기/설정/프리셋 버튼을 그립니다.
-- 누락된 규칙 구성 요소나 중복 우선순위로 인해 창 전체가 비정상 상태가 되는 상황을 방어합니다.
-- Auto Seller 카테고리 선택 데이터에 남은 오래된 `ThingCategoryDef` 참조를 정리합니다.
-- Auto Seller의 창 바인딩 과정에서 발생하는 `ASBindFail`에 추가 진단 로그를 남깁니다.
-- Dynamic Trade Interface의 중복 창 바인딩과 선언되지 않은 `PostOpen` 훅을 방어합니다.
-
-## 창이 비어 있거나 규칙이 표시되지 않을 때
-
-1. 모드 버전이 1.2.10인지 확인합니다.
-2. 기존 세이브에서 Auto Seller 창을 다시 열어 봅니다.
-3. 화면에 `Initialising`이 표시되면 Auto Seller 필터 라이브러리의 초기화가 끝나지 않은 상태입니다.
-4. 1.2.9에서는 규칙 구성 요소가 없어도 상단 툴바와 빈 목록 영역이 표시되어야 합니다. `규칙 다시 검색`을 눌러도 목록이 복구되지 않으면 `No usable rule components for settlement` 경고의 등록 유형 목록과 `ASMapComp present` 값을 확인합니다.
-5. 창 그리기 오류 안내가 표시되면 `Player.log`에서 아래 로그를 확인합니다.
-
-주요 로그 문자열:
-
-- `[Auto Seller Plus] Auto Seller is still initializing`
-- `[Auto Seller Plus] Rebuilt Auto Seller rule tabs`
-- `[Auto Seller Plus] Could not rebuild rule tabs`
-- `[Auto Seller Plus] Auto Seller window rendering failed`
-- `ASBindFail`
-
-다음 정보 로그는 Dynamic Trade Interface에 대한 중복 자동 바인딩을 차단했다는 뜻이며, 그 자체로 오류를 의미하지 않습니다. 같은 필드에 대해서는 한 번만 기록됩니다.
-
-`Compatibility: disabled duplicate generic Auto Seller binding for DynamicTradeInterface...`
-
-## 빌드
-
-저장소 루트의 `Build.bat`를 실행합니다.
+모드 로드 순서는 Auto Seller와 Harmony 이후입니다. 프로젝트는 `net10.0`을 대상으로 하며 저장소 루트의 `Build.bat`으로 빌드합니다.
 
 ```bat
 Build.bat
 ```
 
-프로젝트는 `.NET 10` 타깃(`net10.0`)입니다. 빌드 결과 DLL은 다음 경로에 생성됩니다.
+빌드 출력은 `1.7/Assemblies/AutoSellerPlusByLilly.dll`입니다. 참조 DLL은 `Source/AutoSellerPlus.csproj`에서 게임/Workshop 폴더 상대 경로로 찾습니다.
+
+## 주요 기능
+
+### 규칙 프리셋
+
+Auto Seller 창에서 현재 선택한 규칙 구성 요소의 규칙을 프리셋으로 저장하고 다시 불러올 수 있습니다.
+
+- 규칙 저장 대화상자에서 새 이름으로 저장하거나 기존 프리셋 덮어쓰기 및 삭제
+- 규칙 불러오기 대화상자에서 기존 규칙 교체 또는 기존 규칙 뒤에 추가
+- 프리셋은 XML/Scribe 형식으로 저장
+- 불러오기 중 실패하면 기존 목록을 복원하거나 추가된 항목을 제거하도록 롤백
+
+저장 위치:
 
 ```text
-1.7/Assemblies/AutoSellerPlusByLilly.dll
+GenFilePaths.ConfigFolderPath/
+└─ Auto Seller Plus By Lilly/
+   └─ Presets/
+      └─ <프리셋 이름>.xml
 ```
 
-참조 경로는 `Source/AutoSellerPlus.csproj`에서 모드 폴더 위치를 기준으로 계산합니다. 게임 루트의 `Assembly-CSharp.dll`과 `UnityStubs.dll`, Harmony 및 Auto Seller Workshop 어셈블리를 참조합니다.
+프리셋은 저장 당시 선택한 규칙 구성 요소의 `ASRule` 목록을 대상으로 합니다. 다른 유형의 규칙 구성 요소 사이에서 프리셋 호환성을 보장하지 않습니다.
 
-빌드 환경에 필요한 게임 및 Workshop 모드가 설치되어 있어야 합니다.
+### 규칙 행 표시
+
+규칙 이름 뒤에 판매 수량과 구매 기준을 천 단위 구분 기호로 표시합니다.
+
+예: `규칙 이름 ( 1,000 / 250 )`
+
+### 정착지 설정 공유 기본값
+
+모드 옵션의 **맵 동작: 정착지 설정 공유 기본값**은 새 `ASGameComp`에 적용할 기본값입니다.
+
+- 기본값은 꺼짐입니다.
+- 기존 세이브에 `sharedcomp` 값이 저장되어 있으면 해당 값이 모드 옵션보다 우선합니다.
+- 이 옵션은 기존 세이브의 공유 설정을 강제로 덮어쓰는 기능이 아닙니다.
+- 설정 항목은 옵션 창 제목과 겹치지 않도록 전달된 콘텐츠 영역에서 42px 아래에 그려집니다.
+
+### 기존 세이브의 규칙 UI 복구
+
+활성 모드 목록 변경 등으로 Auto Seller의 규칙 유형 등록 목록이 저장된 지도 구성 요소와 일치하지 않을 때 다음 복구를 시도합니다.
+
+- Auto Seller의 공용 규칙 유형 목록과 지도 `Map.components`를 함께 확인해 실제 지도에 남아 있는 `IRuleComp`를 찾습니다.
+- 선택 정착지에 존재하는 규칙 구성 요소만 탭으로 구성하고, 우선순위가 같아도 안정적으로 정렬합니다.
+- 규칙 목록을 상단 버튼보다 먼저 만들어 첫 화면부터 프리셋 버튼이 그려지도록 합니다.
+- 규칙 구성 요소를 찾지 못하더라도 정착지 탭, 가상 규칙 탭, 툴바와 빈 목록 영역을 유지합니다.
+- 지도에 `ASMapComp`가 없고 규칙 구성 요소도 없다면 기본 `ASMapComp` 생성을 시도하고 `MapGenerated()` 등록 콜백을 실행합니다.
+- 컴포넌트 복구에 성공하면 새 규칙 생성, 가져오기, 프리셋 기능을 사용할 수 있도록 규칙 탭을 다시 구성합니다.
+- 컴포넌트 생성이 실패해도 새 규칙 버튼은 클릭할 수 있으며, 클릭 시 생성을 다시 시도합니다. 실제 컴포넌트가 없으면 저장/불러오기/가져오기는 사용할 수 없습니다.
+- 정착지 설정 창은 `ASDialog_Behaviour(Map)`를 리플렉션으로 찾아 열도록 시도합니다.
+
+**중요한 데이터 주의사항:** 새 `ASMapComp`를 생성했다는 로그가 나오면 해당 지도에 새 빈 규칙 구성 요소를 만든 것입니다. 다른 저장 위치에 남아 있는 과거 규칙 데이터를 자동으로 찾아 이 새 구성 요소로 옮기는 작업은 아닙니다. 이 로그가 발생한 기존 세이브는 별도 백업을 보관하고 규칙 내용을 확인하세요.
+
+### Auto Seller 호환 및 데이터 정리
+
+- Dynamic Trade Interface 창의 중복 일반 바인딩을 차단하고 Auto Seller의 전용 `KnownModbinds` 바인딩은 유지합니다.
+- 일반 검색된 거래 창에 선언된 공개 `PostOpen` 재정의가 없으면 해당 `PostOpen` 훅을 비활성화합니다.
+- Auto Seller가 `ASBindFail`을 기록할 때 원인 조사용 리플렉션/어셈블리 진단 정보를 추가로 남깁니다.
+- Auto Seller 카테고리 선택 UI와 설정 데이터에서 현재 DefDatabase에 없는 오래된 `ThingCategoryDef` 참조를 정리합니다.
+
+## 문제 해결
+
+### 규칙 탭이나 목록이 비어 있음
+
+1. 모드 버전이 `1.2.11`인지, 새 DLL이 `1.7/Assemblies/AutoSellerPlusByLilly.dll`에 복사되었는지 확인합니다.
+2. Auto Seller 창에서 `규칙 다시 검색`을 눌러 현재 지도의 규칙 구성 요소를 다시 검색합니다.
+3. `Recovered rule component` 로그는 공용 등록 목록에는 없었지만 지도에 실제로 남아 있던 규칙 구성 요소를 찾았다는 뜻입니다.
+4. `Created an empty built-in ASMapComp` 로그는 기본 컴포넌트를 새로 만든 것입니다. 이 경우 기존 규칙이 자동 복구되었다고 간주하지 말고 세이브 백업과 규칙 저장 위치를 확인합니다.
+5. `Could not create a fallback ASMapComp`가 나오면 새 규칙을 만들 수 있는 컴포넌트 생성 자체가 실패한 것이므로 전체 예외를 확인합니다.
+
+### 확인할 로그
+
+| 로그 문구 | 의미 |
+|---|---|
+| `Rebuilt Auto Seller rule tabs` | 선택 정착지의 규칙 탭 재구성 결과 |
+| `Recovered rule component` | 지도 구성 요소 목록에서 누락된 `IRuleComp`를 발견 |
+| `Created an empty built-in ASMapComp` | 기본 규칙 구성 요소를 새로 생성 |
+| `Rule-tab rebuild failed` | 규칙 탭 재구성 중 예외 |
+| `Auto Seller fallback UI rendering failed` | 복구 UI 그리기 중 예외 |
+| `Could not create a fallback ASMapComp` | 기본 규칙 구성 요소 생성 실패 |
+| `ASBindFail` | Auto Seller 바인딩 진단 대상 메시지 |
+
+`Compatibility: disabled duplicate generic Auto Seller binding for DynamicTradeInterface...`는 중복 자동 바인딩을 차단했다는 정상 정보 로그입니다. 규칙 목록이 비는 원인을 나타내는 오류 로그가 아닙니다.
 
 ## 검증 상태
 
-1.2.10에는 재검색 호출 인수 오류 수정과 기본 `ASMapComp` 복구 생성이 추가되어, 규칙 목록이 없어도 새 규칙을 작성할 수 있게 했습니다. 1.2.9의 빈 목록 fallback UI도 유지합니다. 다만 실제 게임에서의 빌드와 기존 세이브 실행 검증은 별도로 확인해야 합니다.
+저장소 문서와 소스는 `1.2.11` 기준으로 맞춰져 있습니다. 이 변경 작업에서는 사용자의 로컬 RimWorld 설치본으로 빌드하거나 게임 안에서 세이브를 실행해 검증하지 않았습니다. 빌드 성공과 런타임 복구 성공은 별도로 확인해야 합니다.
+
+## 개발 문서
+
+- `AI_WORK_GUIDE.md`: 파일 구조, 패치 책임, 복구 절차, 로그 및 테스트 체크리스트
+- `CHANGELOG.txt`: 버전별 변경 사항
