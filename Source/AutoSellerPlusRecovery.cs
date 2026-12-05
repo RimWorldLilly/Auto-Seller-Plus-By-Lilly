@@ -540,8 +540,10 @@ internal static class AutoSellerPlusSafeTopButtonBarPatch
             }
         }
 
+        Texture2D? chainTexture = AutoSellerPlusWindowAccess.GetChainTexture();
         if (ruleComp.ChainsAllowed &&
-            Widgets.ButtonImage(chainRect, ASTextures.Chain, true, null))
+            chainTexture != null &&
+            Widgets.ButtonImage(chainRect, chainTexture, true, null))
         {
             Find.WindowStack.Add(new ASRuleNodesDialog(map, ruleComp, true));
         }
