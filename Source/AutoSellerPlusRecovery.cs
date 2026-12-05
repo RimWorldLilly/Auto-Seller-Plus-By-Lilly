@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -48,6 +49,11 @@ public sealed class AutoSellerPlusSettings : ModSettings
 internal static class AutoSellerPlusWindowAccess
 {
     private static readonly HashSet<int> reportedMapCompFallbackTiles = new();
+    private static readonly HashSet<string> reportedDiscoveredRuleComponents = new(StringComparer.Ordinal);
+    private static readonly FieldInfo? MapComponentsField =
+        AccessTools.Field(typeof(Map), "components");
+    private static readonly PropertyInfo? MapComponentsProperty =
+        AccessTools.Property(typeof(Map), "components");
 
     internal static readonly FieldInfo ColonyField =
         AccessTools.Field(typeof(MainTabWindow_AutoSell), "Colony")
@@ -84,9 +90,39 @@ internal static class AutoSellerPlusWindowAccess
             ASLibMod.GetSingleton?.GetBaseRules?.Distinct().ToList()
             ?? new List<Type>();
 
-        // ASMapComp owns Auto Seller's normal settlement trading rules. Keep it
-        // available even if a changed mod list caused the shared rule registry
-        // to omit its type.
+        // The shared registry can be incomplete after loading a save with a
+        // changed mod list. Inspect the map's own component collection as a
+        // second source so already-loaded IRuleComp instances are not lost.
+        object? rawComponents =
+            MapComponentsField?.GetValue(map) ??
+            MapComponentsProperty?.GetValue(map);
+        if (rawComponents is IEnumerable components)
+        {
+            foreach (object? component in components)
+            {
+                if (component is not IRuleComp ruleComp)
+                {
+                    continue;
+                }
+
+                Type componentType = ruleComp.GetType();
+                if (ruleTypes.Contains(componentType))
+                {
+                    continue;
+                }
+
+                ruleTypes.Add(componentType);
+                string reportKey = $"{map.Tile.tileId}:{componentType.AssemblyQualifiedName}";
+                if (reportedDiscoveredRuleComponents.Add(reportKey))
+                {
+                    Log.Warning(
+                        $"[Auto Seller Plus] Recovered rule component '{componentType.FullName}' " +
+                        $"directly from settlement tile {map.Tile}; it was missing from Auto Seller's registered rule types.");
+                }
+            }
+        }
+
+        // Keep the built-in settlement rule as an explicit fallback too.
         if (map.GetComponent<ASMapComp>() != null &&
             !ruleTypes.Contains(typeof(ASMapComp)))
         {
