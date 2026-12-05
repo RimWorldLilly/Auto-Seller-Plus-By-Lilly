@@ -468,22 +468,15 @@ internal static class AutoSellerPlusSafeChangeListPatch
     {
         try
         {
-            if (AutoSellerPlusWindowAccess.ColonyField.GetValue(__instance) is not ASTabBar colonyBar ||
-                AutoSellerPlusWindowAccess.RuleTypeBarField.GetValue(__instance) is not ASTabBar ruleBar)
+            if (AutoSellerPlusWindowAccess.RuleTypeBarField.GetValue(__instance) is not ASTabBar ruleBar)
             {
                 AutoSellerPlusWindowAccess.MainListField.SetValue(__instance, null);
                 return false;
             }
 
             int ruleIndex = ruleBar.CurrentIndex;
-            if (colonyBar.CurrentIndex == -1 || ruleIndex < 0)
-            {
-                AutoSellerPlusWindowAccess.MainListField.SetValue(__instance, null);
-                return false;
-            }
-
-            Map? map = Find.Maps.FirstOrDefault(candidate => candidate.Tile == colonyBar.CurrentTile);
-            if (map == null)
+            Map? map = AutoSellerPlusWindowAccess.GetSelectedMap(__instance);
+            if (map == null || ruleIndex < 0)
             {
                 AutoSellerPlusWindowAccess.MainListField.SetValue(__instance, null);
                 return false;
@@ -510,6 +503,7 @@ internal static class AutoSellerPlusSafeChangeListPatch
         return false;
     }
 }
+
 
 /// <summary>
 /// Draw Auto Seller's action/options buttons using the same settlement-specific
