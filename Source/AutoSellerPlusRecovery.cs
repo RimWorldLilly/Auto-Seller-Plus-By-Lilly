@@ -245,12 +245,6 @@ internal static class AutoSellerPlusWindowAccess
         }
     }
 
-    internal static void ShowNoRulesMessage(Rect inRect)
-    {
-        Widgets.Label(
-            new Rect(inRect.x + 20f, inRect.y + 20f, Math.Max(0f, inRect.width - 40f), 42f),
-            Translator.Translate("AutoSellerPlus_NoAvailableRulesForSettlement"));
-    }
 }
 
 /// <summary>
