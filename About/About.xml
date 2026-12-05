@@ -54,5 +54,5 @@ Auto Seller에 규칙 프리셋 관리, 규칙 기준 표시, 정착지 설정 �
     <li>Supes.AutoSeller.Core</li>
     <li>brrainz.harmony</li>
   </loadAfter>
-  <modVersion>1.2.14</modVersion>
+  <modVersion>1.2.15</modVersion>
 </ModMetaData>
