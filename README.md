@@ -1,6 +1,6 @@
 # Auto Seller Plus By Lilly
 
-**RimWorld 1.7용 Auto Seller 확장 모드 · 현재 버전 1.2.12**
+**RimWorld 1.7용 Auto Seller 확장 모드 · 현재 버전 1.2.13**
 
 Auto Seller의 규칙 프리셋 관리, 규칙 행의 판매/구매 기준 표시, 기존 세이브에서 정착지 규칙 UI 복구 및 거래 창 바인딩 호환 처리를 제공합니다.
 
@@ -48,16 +48,31 @@ GenFilePaths.ConfigFolderPath/
 
 ### 맵 동작 기본값
 
-모드 옵션의 **맵 동작: 정착지 설정 공유 기본값** 영역에서 정착지 설정 공유 여부와 Auto Seller의 맵 동작 11개 항목을 기본값으로 지정할 수 있습니다.
+모드 옵션의 **맵 동작: 정착지 설정 공유 기본값** 영역에서 Auto Seller의 실제 맵 동작 설정 11개와 정착지 설정 공유 기본값을 지정합니다.
 
-포함 항목은 스택 단위 판매 동작 개선, AI 위임, 개별 거래 허용, 사용 불가 물품 포함, 반복 횟수, 우선 협상자, 간수 작업 지정, 작위 허가 보유, 장착 물품 포함, 소지품 포함, 대체 쇼핑 목록 동작입니다.
+실제 저장 대상은 `RWAutoSell.ASMapComp`가 아니라 `RWAutoSell.ASMapSettingComp`입니다. `ASMapComp.MSettings` 속성이 현재 `ASGameComp.sharedcomp` 상태를 확인해 전역 공유 설정(`Globalsettings`) 또는 해당 지도의 개별 설정(`MapSettings`)을 반환합니다. 모드 옵션은 이 속성을 통해 값을 읽고 씁니다.
 
-- 반복 횟수는 숫자로 입력하고 나머지는 체크박스로 설정합니다.
-- 값은 Auto Seller의 ASMapComp 설정 멤버에 연결해 신규 정착지 구성 요소가 만들어질 때 적용합니다.
-- 이미 세이브에 저장된 정착지 설정은 Auto Seller가 불러오면서 복원하므로 모드 옵션의 기본값으로 덮어쓰지 않습니다.
-- 설정은 스크롤 영역에 표시되며, Auto Seller 버전에서 대응 멤버를 찾지 못한 항목은 로그에 경고를 남깁니다.
+| 모드 옵션 | 실제 필드 | 기본값 |
+|---|---|---:|
+| 스택 단위 판매 동작 개선 | `ASStackBeh` | 켬 |
+| AI에 위임 | `ASAITog` | 끔 |
+| AI 거래 가치가 0일 때 알림 | `NotifyZeroTrades` | 끔 |
+| AI 거래 알림 | `NotifyTrades` | 켬 |
+| 개별 거래 허용 | `ASPartTrade` | 켬 |
+| 사용 불가 물품 포함 | `IncludeUnavalible` | 끔 |
+| 장착 물품 포함 | `IncEquip` | 끔 |
+| 소지품 포함 | `IncInv` | 끔 |
+| 대체 쇼핑 목록 동작 | `CustomShopping` | 끔 |
+| 거래 후 수량 검사 | `FractionCheck` | 끔 |
+| 반복 횟수 | `Repitition` | 1 |
 
-정착지 설정 공유는 기존 ASGameComp.sharedcomp 기본값으로 계속 별도 관리합니다.
+- 반복 횟수만 숫자로 입력하고 나머지는 체크박스로 설정합니다.
+- 필드 탐색은 이름 추측이 아니라 `typeof(ASMapSettingComp).GetField(정확한 필드명)`을 사용합니다.
+- 설정 화면에서 저장한 기본값은 새로 생성되는 `ASMapComp`의 `MSettings`에 적용됩니다. 공유 모드이면 전역 설정에, 개별 모드이면 지도별 설정에 적용됩니다.
+- 기존 세이브에 저장된 값은 Auto Seller의 Scribe 로딩으로 복원되어 모드 옵션 기본값이 덮어쓰지 않아야 합니다.
+- `Prefered`, `WardenSet`, `HasPermits`는 협상자 목록의 폰 상태 표시용 라벨이지 `ASMapSettingComp`의 설정 필드가 아닙니다. `SelectedNegogiators`는 폰 ThingID 목록이므로 위 11개 공통 기본값과 분리해 유지합니다.
+
+기준 코드: `RimWorldLilly/AutoSell` 저장소의 `RWAutoSell/ASMapComp.cs`, `ASMapSettingComp.cs`, `ASDialog_Behaviour.cs`.
 
 ### 기존 세이브의 규칙 UI 복구
 
@@ -85,7 +100,7 @@ GenFilePaths.ConfigFolderPath/
 
 ### 규칙 탭이나 목록이 비어 있음
 
-1. 모드 버전이 `1.2.12`인지, 새 DLL이 `1.7/Assemblies/AutoSellerPlusByLilly.dll`에 복사되었는지 확인합니다.
+1. 모드 버전이 `1.2.13`인지, 새 DLL이 `1.7/Assemblies/AutoSellerPlusByLilly.dll`에 복사되었는지 확인합니다.
 2. Auto Seller 창에서 `규칙 다시 검색`을 눌러 현재 지도의 규칙 구성 요소를 다시 검색합니다.
 3. `Recovered rule component` 로그는 공용 등록 목록에는 없었지만 지도에 실제로 남아 있던 규칙 구성 요소를 찾았다는 뜻입니다.
 4. `Created an empty built-in ASMapComp` 로그는 기본 컴포넌트를 새로 만든 것입니다. 이 경우 기존 규칙이 자동 복구되었다고 간주하지 말고 세이브 백업과 규칙 저장 위치를 확인합니다.
@@ -107,7 +122,7 @@ GenFilePaths.ConfigFolderPath/
 
 ## 검증 상태
 
-저장소 문서와 소스는 `1.2.12` 기준으로 맞춰져 있습니다. 이 변경 작업에서는 사용자의 로컬 RimWorld 설치본으로 빌드하거나 게임 안에서 세이브를 실행해 검증하지 않았습니다. 빌드 성공과 런타임 복구 성공은 별도로 확인해야 합니다.
+저장소 문서와 소스는 `1.2.13` 기준으로 맞춰져 있습니다. 이 변경 작업에서는 사용자의 로컬 RimWorld 설치본으로 빌드하거나 게임 안에서 세이브를 실행해 검증하지 않았습니다. 빌드 성공과 런타임 복구 성공은 별도로 확인해야 합니다.
 
 ## 개발 문서
 
