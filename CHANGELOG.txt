@@ -1,3 +1,11 @@
+v1.2.7
+
+- Build rule tabs from components present on the selected settlement only.
+- Initialize and recover the selected rule list during window rendering to prevent empty content after loading a changed save.
+- Show a visible rendering error message and log the exception when the Auto Seller window cannot be drawn.
+
+----------------------------------------
+
 v1.2.6
 
 - Fix duplicate Dynamic Trade Interface registration by leaving its dedicated Auto Seller binding enabled and disabling the generic duplicate.
