@@ -6,7 +6,7 @@
 
 - 저장소: `RimWorldLilly/Auto-Seller-Plus-By-Lilly`
 - 게임: RimWorld 1.7
-- 현재 모드 버전: `1.2.12`
+- 현재 모드 버전: `1.2.13`
 - 표시 이름: `Auto Seller Plus By Lilly`
 - Package ID: `lilly.autosellerplus`
 - 어셈블리: `AutoSellerPlusByLilly.dll`
@@ -82,13 +82,32 @@ Build.bat
 
 ### 4.2 11개 맵 동작 기본값
 
-- 사용자 설정은 AutoSellerPlusSettings.MapBehaviourDefaults에 옵션 ID(Stacktoggle 등)를 키로 저장하고, 적용 시 해당 ID에 연결한 ASMapComp 멤버에 씁니다.
-- 대상 UI 항목: Stacktoggle, AIToggle, Allowpartial, IncludeUnavailable, Repitition, Prefered, WardenSet, HasPermits, IncEqip, IncInv, AltShop.
-- Repitition은 숫자형으로 처리하며 나머지 항목은 bool 체크박스로 표시합니다.
-- 멤버는 ASMapComp의 public/private instance field 및 읽기/쓰기 property에서 이름 별칭으로 탐색합니다. 이 방식으로 upstream 어셈블리의 private 멤버 이름에 직접 컴파일 의존성을 만들지 않습니다.
-- 새 ASMapComp(Map) 생성자 Postfix에서 사용자 기본값을 적용합니다. 기존 세이브의 ASMapComp는 이후 정상 Scribe 로딩이 저장된 값을 복구해야 하므로 사용자 기본값이 기존 설정을 덮어쓰지 않는 구조입니다.
-- Auto Seller 버전의 멤버 이름이 별칭에 맞지 않으면 해당 항목은 UI에 연결 불가로 표시되고 로그에 경고합니다. 로그의 Resolved X/11 값과 연결 목록을 먼저 확인합니다.
-- DefaultShareSettlementSettings는 별도로 ASGameComp.sharedcomp 생성 기본값을 제어합니다.
+모드 옵션의 **맵 동작: 정착지 설정 공유 기본값** 영역에서 Auto Seller의 실제 맵 동작 설정 11개와 정착지 설정 공유 기본값을 지정합니다.
+
+실제 저장 대상은 `RWAutoSell.ASMapComp`가 아니라 `RWAutoSell.ASMapSettingComp`입니다. `ASMapComp.MSettings` 속성이 현재 `ASGameComp.sharedcomp` 상태를 확인해 전역 공유 설정(`Globalsettings`) 또는 해당 지도의 개별 설정(`MapSettings`)을 반환합니다. 모드 옵션은 이 속성을 통해 값을 읽고 씁니다.
+
+| 모드 옵션 | 실제 필드 | 기본값 |
+|---|---|---:|
+| 스택 단위 판매 동작 개선 | `ASStackBeh` | 켬 |
+| AI에 위임 | `ASAITog` | 끔 |
+| AI 거래 가치가 0일 때 알림 | `NotifyZeroTrades` | 끔 |
+| AI 거래 알림 | `NotifyTrades` | 켬 |
+| 개별 거래 허용 | `ASPartTrade` | 켬 |
+| 사용 불가 물품 포함 | `IncludeUnavalible` | 끔 |
+| 장착 물품 포함 | `IncEquip` | 끔 |
+| 소지품 포함 | `IncInv` | 끔 |
+| 대체 쇼핑 목록 동작 | `CustomShopping` | 끔 |
+| 거래 후 수량 검사 | `FractionCheck` | 끔 |
+| 반복 횟수 | `Repitition` | 1 |
+
+- 반복 횟수만 숫자로 입력하고 나머지는 체크박스로 설정합니다.
+- 필드 탐색은 이름 추측이 아니라 `typeof(ASMapSettingComp).GetField(정확한 필드명)`을 사용합니다.
+- 설정 화면에서 저장한 기본값은 새로 생성되는 `ASMapComp`의 `MSettings`에 적용됩니다. 공유 모드이면 전역 설정에, 개별 모드이면 지도별 설정에 적용됩니다.
+- 기존 세이브에 저장된 값은 Auto Seller의 Scribe 로딩으로 복원되어 모드 옵션 기본값이 덮어쓰지 않아야 합니다.
+- `Prefered`, `WardenSet`, `HasPermits`는 협상자 목록의 폰 상태 표시용 라벨이지 `ASMapSettingComp`의 설정 필드가 아닙니다. `SelectedNegogiators`는 폰 ThingID 목록이므로 위 11개 공통 기본값과 분리해 유지합니다.
+
+기준 코드: `RimWorldLilly/AutoSell` 저장소의 `RWAutoSell/ASMapComp.cs`, `ASMapSettingComp.cs`, `ASDialog_Behaviour.cs`.
+
 ### 4.3 규칙 행 라벨
 
 `AutoSellerPlusRuleRowLabelPatch`는 `RuleRowUI.DrawRow`의 `object.ToString()` 호출을 `GetRuleDisplayLabel`로 바꿉니다. 대상이 `ASRule`이면 원래 이름 뒤에 `SellCount`와 `BuyPoint`를 `N0`/InvariantCulture 형식으로 추가합니다.
@@ -179,7 +198,7 @@ Build.bat
 
 ### 5.6 모드 옵션 제목 겹침 수정
 
-1.2.12에서 `AutoSellerPlusSettings.Draw`는 `inRect`의 x/y/width를 기준으로 렌더링하고, 제목 아래 42px 여백 후 체크박스와 설명을 배치합니다. `new Rect(0, 0, ...)`처럼 옵션 창의 절대 원점에 컨트롤을 고정하지 않습니다.
+1.2.11에서 `AutoSellerPlusSettings.Draw`는 `inRect`의 x/y/width를 기준으로 렌더링하고, 제목 아래 42px 여백 후 체크박스와 설명을 배치합니다. `new Rect(0, 0, ...)`처럼 옵션 창의 절대 원점에 컨트롤을 고정하지 않습니다.
 
 ## 6. Dynamic Trade Interface 바인딩
 
