@@ -262,11 +262,6 @@ internal static class AutoSellerPlusSafeAutoSellInitializationPatch
     [HarmonyPrefix]
     private static bool Prefix(MainTabWindow_AutoSell __instance)
     {
-        if (!ASLibMod.Initialised)
-        {
-            return true;
-        }
-
         try
         {
             var colonyTabs = new List<ASTab>();
@@ -300,8 +295,6 @@ internal static class AutoSellerPlusSafeAutoSellInitializationPatch
             }
 
             ASTabBar colonyBar = new(colonyTabs.ToArray());
-            ASTabBar ruleTypeBar = new(Array.Empty<ASTab>());
-
             AutoSellerPlusWindowAccess.ColonyField.SetValue(__instance, colonyBar);
             AutoSellerPlusWindowAccess.RuleTypeBarField.SetValue(
                 __instance,
@@ -682,13 +675,9 @@ internal static class AutoSellerPlusSafeTopButtonBarPatch
 internal static class AutoSellerPlusSafeWindowContentsPatch
 {
     private static string? lastRenderError;
-    private static bool waitingLogged;
-
     [HarmonyPrefix]
     private static bool Prefix(MainTabWindow_AutoSell __instance, Rect inRect)
     {
-        waitingLogged = false;
-
         try
         {
             // Force the same fallback drawing path even during partial
@@ -791,7 +780,6 @@ internal static class AutoSellerPlusSafeWindowContentsPatch
             // Emergency best-effort toolbar and blank-list fallback.
             try
             {
-                Map? map = AutoSellerPlusWindowAccess.GetSelectedMap(__instance);
                 Rect emergencyButtons = new(
                     inRect.x,
                     inRect.y + MainTabWindow_AutoSell.ButtonSize.y * 2f + 10f,
