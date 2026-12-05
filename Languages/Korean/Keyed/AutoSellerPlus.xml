@@ -25,4 +25,8 @@
   <AutoSellerPlus_RebuildRules>규칙 다시 검색</AutoSellerPlus_RebuildRules>
   <AutoSellerPlus_SettingsUnavailable>정착지 설정 창을 열지 못했습니다. Player.log를 확인하세요.</AutoSellerPlus_SettingsUnavailable>
   <AutoSellerPlus_CreateRuleUnavailable>정착지 규칙 구성 요소를 초기화하지 못했습니다. Player.log를 확인하세요.</AutoSellerPlus_CreateRuleUnavailable>
+  <AutoSellerPlus_MapBehaviourDefaultsTitle>맵 동작: 정착지 설정 공유 기본값</AutoSellerPlus_MapBehaviourDefaultsTitle>
+  <AutoSellerPlus_ShareSettlementSettings>정착지 설정 공유</AutoSellerPlus_ShareSettlementSettings>
+  <AutoSellerPlus_MapBehaviourDefaultsDesc>아래 값은 새 정착지 또는 해당 설정이 저장되지 않은 정착지에 기본값으로 적용됩니다. 기존 세이브에 저장된 정착지별 값은 유지됩니다. 반복 횟수는 숫자로 설정합니다.</AutoSellerPlus_MapBehaviourDefaultsDesc>
+  <AutoSellerPlus_SettingUnavailable>Auto Seller 항목을 찾을 수 없음</AutoSellerPlus_SettingUnavailable>
 </LanguageData>
