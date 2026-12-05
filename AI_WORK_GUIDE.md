@@ -10,7 +10,7 @@
 - Package ID: `lilly.autosellerplus`
 - 어셈블리: `AutoSellerPlusByLilly.dll`
 - 루트 네임스페이스: `AutoSellerPlusByLilly`
-- 현재 모드 버전: `1.2.9`
+- 현재 모드 버전: `1.2.10`
 - 대상 프레임워크: `net10.0`
 - Harmony ID: `lilly.autosellerplus`
 
@@ -138,13 +138,14 @@ Auto Seller Plus의 복구 패치:
 
 1.2.8까지는 규칙 탭을 하나도 만들지 못했을 때 빈 `RuleTypeBar`를 만들고, `DoWindowContents`가 `CurrentIndex == -1`을 확인하면 바로 종료했습니다. 그 결과 정착지 설정/상단 버튼/목록 영역까지 함께 사라져 '현재 정착지에 사용할 수 있는 자동 규칙이 없습니다.'만 표시됐습니다.
 
-1.2.9에서는 이 조기 종료 흐름을 제거했습니다.
+1.2.9에서는 이 조기 종료 흐름을 제거했습니다. 1.2.10에서는 수동 재검색이 `RefreshCurrent`를 인수 없이 리플렉션 호출해 발생하던 `TargetParameterCountException`을 제거하고, 복구 함수 `AutoSellerPlusSettlementRuleTabsPatch.Rebuild`를 직접 호출하도록 변경했습니다.
 
 - `CreateFallbackRuleTypeBar()`가 예약 값 `int.MaxValue`를 사용하는 가상 규칙 탭을 생성하고 선택합니다.
 - `DoWindowContents`는 Auto Seller 초기화 플래그와 `waitinit`에 관계없이 정착지 탭, 규칙 탭, 툴바, 목록 영역을 계속 렌더링합니다.
 - 활성 `IRuleComp`가 없을 때도 규칙 생성/저장/불러오기/가져오기 버튼은 보이지만 비활성입니다. 대상 데이터 구성 요소 없이 실행할 수 없기 때문입니다.
 - 정착지 설정 버튼은 `ASDialog_Behaviour(Map)`를 리플렉션으로 생성하여 열도록 시도합니다.
-- `규칙 다시 검색` 버튼은 `RefreshCurrent`를 다시 호출하여, 초기화 후 구성 요소가 사용 가능해진 경우 실제 탭/목록을 다시 구성합니다.
+- `규칙 다시 검색` 버튼은 원본 `RefreshCurrent`를 리플렉션으로 호출하지 않고 `AutoSellerPlusSettlementRuleTabsPatch.Rebuild`를 직접 호출합니다.
+- 지도에 `ASMapComp`가 없고 다른 `IRuleComp`도 없으면 `EnsureDefaultRuleComponent`가 `ASMapComp(Map)` 생성자를 리플렉션으로 호출해 인스턴스를 `map.components`에 추가하고, `MapGenerated()` 콜백을 실행합니다. 이후 규칙 생성/가져오기/프리셋 버튼은 생성된 컴포넌트를 대상으로 활성화됩니다.
 - 규칙 구성 요소가 없으면 목록 영역은 안내 문구로 덮지 않고 빈 영역으로 남습니다.
 - 복구 실패 로그 접두어는 `[Auto Seller Plus] Auto Seller fallback UI rendering failed`입니다.
 
@@ -182,6 +183,7 @@ Auto Seller 필터 라이브러리가 `Log.Message("ASBindFail")`을 기록할 �
 - 1.2.7에는 선택 정착지별 규칙 탭 재구성, 그리기 중 목록 복구, 렌더링 예외 안내 및 초기화 상태 로그가 포함됩니다.
 - 1.2.8에는 `ASMapComp` 기본 거래 탭 fallback, 부분 규칙 누락 시 남은 목록/상단 버튼 유지, 목록 생성 후 상단 버튼 그리기, 등록 유형 진단이 포함됩니다.
 - 1.2.9에는 규칙 구성 요소가 전혀 없을 때도 정착지/가상 규칙 탭, 툴바, 빈 목록 영역, 설정 열기 시도 및 수동 재검색 버튼을 유지하는 fallback UI가 포함됩니다.
+- 1.2.10에는 재검색 매개변수 오류 수정과 기본 `ASMapComp` 생성/등록, 새 규칙 작성 버튼 활성화가 포함됩니다.
 - Dynamic Trade Interface의 중복 일반 등록을 차단하는 경고가 기록된 것은 수정 코드가 해당 일반 등록 항목을 발견했다는 뜻입니다. Auto Seller 초기화 전체 성공을 증명하지는 않습니다.
 - 이 저장소 변경 내용은 실제 사용자의 로컬 RimWorld 환경에서 빌드·실행 검증되었다고 확인되지 않았습니다. 다음 작업자는 반드시 빌드와 런타임 테스트 결과를 따로 기록해야 합니다.
 
