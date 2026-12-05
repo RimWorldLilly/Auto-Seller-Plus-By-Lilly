@@ -33,4 +33,8 @@
   <AutoSellerPlus_RebuildRules>Re-scan rules</AutoSellerPlus_RebuildRules>
   <AutoSellerPlus_SettingsUnavailable>Auto Seller settlement settings could not be opened. See Player.log for details.</AutoSellerPlus_SettingsUnavailable>
   <AutoSellerPlus_CreateRuleUnavailable>Could not initialize the settlement's rule component. See Player.log for details.</AutoSellerPlus_CreateRuleUnavailable>
+  <AutoSellerPlus_MapBehaviourDefaultsTitle>Map Behaviour: Settlement Defaults</AutoSellerPlus_MapBehaviourDefaultsTitle>
+  <AutoSellerPlus_ShareSettlementSettings>Share settlement settings</AutoSellerPlus_ShareSettlementSettings>
+  <AutoSellerPlus_MapBehaviourDefaultsDesc>These values are defaults for new settlements or settings that have not been saved yet. Values already stored for an existing settlement are preserved. Repetition is a numeric setting.</AutoSellerPlus_MapBehaviourDefaultsDesc>
+  <AutoSellerPlus_SettingUnavailable>Auto Seller setting could not be found</AutoSellerPlus_SettingUnavailable>
 </LanguageData>
