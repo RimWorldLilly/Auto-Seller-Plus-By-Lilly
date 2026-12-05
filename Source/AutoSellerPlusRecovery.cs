@@ -15,7 +15,7 @@ using Verse;
 namespace AutoSellerPlusByLilly;
 
 /// <summary>
-/// Configurable fallback value for Auto Seller's shared settlement settings.
+/// Configurable default values for Auto Seller's shared settlement and map behaviour settings.
 /// A value already stored in a save is still loaded normally by Auto Seller.
 /// </summary>
 public sealed class AutoSellerPlusSettings : ModSettings
