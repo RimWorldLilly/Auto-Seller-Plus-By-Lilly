@@ -17,4 +17,8 @@
   <AutoSellerPlus_LoadFailed>규칙 프리셋을 불러오지 못했습니다. 로그를 확인하세요.</AutoSellerPlus_LoadFailed>
   <AutoSellerPlus_ComponentUnavailable>현재 Auto Seller 규칙 목록을 사용할 수 없습니다.</AutoSellerPlus_ComponentUnavailable>
   <AutoSellerPlus_InvalidRule>프리셋에 현재 Auto Seller 규칙 목록과 호환되지 않는 규칙이 있습니다.</AutoSellerPlus_InvalidRule>
+  <AutoSellerPlus_SettingsCategory>오토 셀러 플러스</AutoSellerPlus_SettingsCategory>
+  <AutoSellerPlus_DefaultShareSettlementSettings>맵 동작: 정착지 설정 공유 기본값</AutoSellerPlus_DefaultShareSettlementSettings>
+  <AutoSellerPlus_DefaultShareSettlementSettingsDesc>저장된 설정값이 있으면 해당 값이 우선합니다. 새 세이브 또는 저장값이 없는 세이브에서만 기본값으로 적용됩니다.</AutoSellerPlus_DefaultShareSettlementSettingsDesc>
+  <AutoSellerPlus_NoAvailableRulesForSettlement>현재 정착지에 사용할 수 있는 자동 판매 규칙이 없습니다.</AutoSellerPlus_NoAvailableRulesForSettlement>
 </LanguageData>
