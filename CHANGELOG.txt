@@ -1,3 +1,13 @@
+v1.2.9
+
+- Keep the settlement and rule-tab areas initialized when Auto Seller has no usable rule components.
+- Add a fallback toolbar with settlement settings and a manual rule re-scan button; component-dependent actions remain visible but disabled.
+- Always draw the list panel, leaving it empty instead of replacing the window with a no-rules message.
+- Run Auto Seller Plus recovery initialization even when the Auto Seller filter library has not reported itself initialized.
+- Add fallback UI diagnostics and localization.
+
+----------------------------------------
+
 v1.2.8
 
 - Restore the built-in ASMapComp trading tab when it exists on a settlement but is missing from Auto Seller's registered rule-type list.
