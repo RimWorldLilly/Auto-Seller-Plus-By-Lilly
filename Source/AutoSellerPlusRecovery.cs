@@ -47,6 +47,8 @@ public sealed class AutoSellerPlusSettings : ModSettings
 
 internal static class AutoSellerPlusWindowAccess
 {
+    private static readonly HashSet<int> reportedMapCompFallbackTiles = new();
+
     internal static readonly FieldInfo ColonyField =
         AccessTools.Field(typeof(MainTabWindow_AutoSell), "Colony")
         ?? throw new MissingFieldException(typeof(MainTabWindow_AutoSell).FullName, "Colony");
@@ -89,9 +91,12 @@ internal static class AutoSellerPlusWindowAccess
             !ruleTypes.Contains(typeof(ASMapComp)))
         {
             ruleTypes.Add(typeof(ASMapComp));
-            Log.Warning(
-                $"[Auto Seller Plus] Restored the built-in ASMapComp rule tab for settlement tile {map.Tile}; " +
-                "it was missing from Auto Seller's registered rule types.");
+            if (reportedMapCompFallbackTiles.Add(map.Tile.tileId))
+            {
+                Log.Warning(
+                    $"[Auto Seller Plus] Restored the built-in ASMapComp rule tab for settlement tile {map.Tile}; " +
+                    "it was missing from Auto Seller's registered rule types.");
+            }
         }
 
         return ruleTypes;
