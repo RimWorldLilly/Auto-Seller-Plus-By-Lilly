@@ -6,7 +6,7 @@
 
 - 저장소: `RimWorldLilly/Auto-Seller-Plus-By-Lilly`
 - 게임: RimWorld 1.7
-- 현재 모드 버전: `1.2.16`
+- 현재 모드 버전: `1.2.17`
 - 표시 이름: `Auto Seller Plus By Lilly`
 - Package ID: `lilly.autosellerplus`
 - 어셈블리: `AutoSellerPlusByLilly.dll`
@@ -82,6 +82,7 @@ Build.bat
 - 저장/불러오기 대화상자는 모두 `680×560`을 초기 크기로 사용합니다. 이름 입력/교체 옵션 행은 `y=32`, `저장된 프리셋` 제목은 `y=72`, 목록은 `y=102`부터 시작하며 목록 높이는 `inRect.height - 150`입니다.
 - 두 창의 목록 행 높이는 `42px`입니다. 프리셋 이름과 `yyyy-MM-dd HH:mm` 형식의 수정 날짜는 텍스트로 표시합니다. 저장 창은 덮어쓰기/삭제 버튼, 불러오기 창은 불러오기/삭제 버튼을 각각 행 오른쪽에 둡니다.
 - 불러오기 창의 삭제는 확인 대화상자를 거친 뒤 파일을 제거하고 목록을 다시 읽습니다. 불러오기 버튼만 규칙을 적용하며 성공한 경우 창을 닫습니다. 기존 규칙 교체/추가 체크박스와 하단 취소 버튼은 유지합니다.
+- `RulePresetLoadDialog.DoWindowContents()` 안에는 화면 렌더링만 두고, `RefreshPresetFiles()`와 `DeletePreset()`은 반드시 메서드 종료 중괄호 뒤의 클래스 멤버로 선언합니다. 메서드 선언이 렌더링 메서드 내부에 들어가지 않도록 주의합니다.
 
 ### 4.2 11개 맵 동작 기본값
 
