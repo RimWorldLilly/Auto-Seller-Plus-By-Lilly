@@ -1,7 +1,7 @@
 v1.2.12
 
 - Expand mod options with eleven Auto Seller map behaviour defaults, including AI delegation and repetition count.
-- Persist values by Auto Seller map component member name and apply them to newly constructed ASMapComp instances.
+- Persist values by stable option ID, resolve the corresponding Auto Seller map component member, and apply the defaults to newly constructed ASMapComp instances.
 - Preserve behaviour values restored from an existing save after normal Scribe loading.
 - Add scrollable settings UI and Korean/English localization.
 
