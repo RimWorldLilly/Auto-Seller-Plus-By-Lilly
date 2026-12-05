@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using HarmonyLib;
+using RimWorld;
 using RimWorld.Planet;
 using RWASFilterLib;
 using RWAutoSell;
@@ -382,8 +383,11 @@ internal static class AutoSellerPlusSettlementRuleTabsPatch
                     __instance,
                     AutoSellerPlusWindowAccess.CreateFallbackRuleTypeBar());
                 AutoSellerPlusWindowAccess.MainListField.SetValue(__instance, null);
+                string selectedTileLabel = colonyBar == null
+                    ? "unknown"
+                    : colonyBar.CurrentTile.ToString();
                 Log.Warning(
-                    $"[Auto Seller Plus] No loaded map found for selected settlement tile {colonyBar.CurrentTile}; keeping fallback UI.");
+                    $"[Auto Seller Plus] No loaded map found for selected settlement tile {selectedTileLabel}; keeping fallback UI.");
                 return false;
             }
 
