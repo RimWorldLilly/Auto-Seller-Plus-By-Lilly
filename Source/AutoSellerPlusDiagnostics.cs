@@ -106,7 +106,7 @@ internal static class AutoSellerPlusASBindFailDiagnostics
 
                 report.AppendLine(
                     $"tpl[{count - 1}]: type={ReadMember(template, "WindowType") ?? "null"}, " +
-                    $"tradeableField={ReadMember(template, "TradeableField") ?? "null"}, " +
+                    $"fieldName={ReadMember(template, "FieldName") ?? "null"}, " +
                     $"whiteListed={ReadMember(template, "WhiteListed") ?? "?"}, " +
                     $"knownMod={ReadMember(template, "knownmod") ?? "?"}, " +
                     $"postOpen={ReadMember(template, "dopostopen") ?? "?"}, " +
