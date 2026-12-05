@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -50,10 +49,6 @@ internal static class AutoSellerPlusWindowAccess
 {
     private static readonly HashSet<int> reportedMapCompFallbackTiles = new();
     private static readonly HashSet<string> reportedDiscoveredRuleComponents = new(StringComparer.Ordinal);
-    private static readonly FieldInfo? MapComponentsField =
-        AccessTools.Field(typeof(Map), "components");
-    private static readonly PropertyInfo? MapComponentsProperty =
-        AccessTools.Property(typeof(Map), "components");
 
     internal static readonly FieldInfo ColonyField =
         AccessTools.Field(typeof(MainTabWindow_AutoSell), "Colony")
@@ -93,32 +88,21 @@ internal static class AutoSellerPlusWindowAccess
         // The shared registry can be incomplete after loading a save with a
         // changed mod list. Inspect the map's own component collection as a
         // second source so already-loaded IRuleComp instances are not lost.
-        object? rawComponents =
-            MapComponentsField?.GetValue(map) ??
-            MapComponentsProperty?.GetValue(map);
-        if (rawComponents is IEnumerable components)
+        foreach (IRuleComp ruleComp in map.components.OfType<IRuleComp>())
         {
-            foreach (object? component in components)
+            Type componentType = ruleComp.GetType();
+            if (ruleTypes.Contains(componentType))
             {
-                if (component is not IRuleComp ruleComp)
-                {
-                    continue;
-                }
+                continue;
+            }
 
-                Type componentType = ruleComp.GetType();
-                if (ruleTypes.Contains(componentType))
-                {
-                    continue;
-                }
-
-                ruleTypes.Add(componentType);
-                string reportKey = $"{map.Tile.tileId}:{componentType.AssemblyQualifiedName}";
-                if (reportedDiscoveredRuleComponents.Add(reportKey))
-                {
-                    Log.Warning(
-                        $"[Auto Seller Plus] Recovered rule component '{componentType.FullName}' " +
-                        $"directly from settlement tile {map.Tile}; it was missing from Auto Seller's registered rule types.");
-                }
+            ruleTypes.Add(componentType);
+            string reportKey = $"{map.Tile.tileId}:{componentType.AssemblyQualifiedName}";
+            if (reportedDiscoveredRuleComponents.Add(reportKey))
+            {
+                Log.Warning(
+                    $"[Auto Seller Plus] Recovered rule component '{componentType.FullName}' " +
+                    $"directly from settlement tile {map.Tile}; it was missing from Auto Seller's registered rule types.");
             }
         }
 
