@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using RWAutoSell;
@@ -27,6 +28,8 @@ internal static class AutoSellerPlusDynamicTradeBindingFix
     private const string DynamicTradeWindowType =
         "DynamicTradeInterface.UserInterface.Window_DynamicTrade";
 
+    private static readonly HashSet<string> ReportedDuplicateBindings = new(StringComparer.Ordinal);
+
     [HarmonyPostfix]
     private static void Postfix(WindowFieldContainer __instance, object[] __args)
     {
@@ -46,10 +49,16 @@ internal static class AutoSellerPlusDynamicTradeBindingFix
         {
             __instance.WhiteListed = false;
 
-            Log.Warning(
-                "[Auto Seller Plus] Disabled duplicate generic Auto Seller binding for " +
-                $"{DynamicTradeWindowType}.{detectedTradeableField.Name}; " +
-                "the dedicated KnownModbinds entry remains responsible for this window.");
+            string reportKey = $"{DynamicTradeWindowType}.{detectedTradeableField.Name}";
+            if (ReportedDuplicateBindings.Add(reportKey))
+            {
+                // This is an expected compatibility action, not a failure.
+                // Log once as information so it does not look like the cause
+                // of unrelated Auto Seller rule-list problems.
+                Log.Message(
+                    "[Auto Seller Plus] Compatibility: disabled duplicate generic Auto Seller binding for " +
+                    $"{reportKey}; the dedicated KnownModbinds entry remains responsible for this window.");
+            }
             return;
         }
 
