@@ -1,3 +1,12 @@
+v1.2.10
+
+- Fix manual rule-tab reinitialization by calling the recovery routine directly instead of invoking RefreshCurrent with an incorrect parameter list.
+- Rebuild a missing built-in ASMapComp on the selected map and register it through its MapGenerated lifecycle callback.
+- Restore rule creation, import, and preset controls after the fallback rule component is created.
+- Use the current map when a settlement tab selection is not yet available.
+
+----------------------------------------
+
 v1.2.9
 
 - Recover IRuleComp types directly from the loaded map component collection when Auto Seller's shared rule registry omits them.
