@@ -30,4 +30,6 @@
   <AutoSellerPlus_DefaultShareSettlementSettingsDesc>An existing value stored in a save takes precedence. This default is used only for new saves or saves without a stored value.</AutoSellerPlus_DefaultShareSettlementSettingsDesc>
   <AutoSellerPlus_NoAvailableRulesForSettlement>No Auto Seller rules are available for the selected settlement.</AutoSellerPlus_NoAvailableRulesForSettlement>
   <AutoSellerPlus_WindowRenderError>The Auto Seller window could not be rendered. Check Player.log for details.</AutoSellerPlus_WindowRenderError>
+  <AutoSellerPlus_RebuildRules>Re-scan rules</AutoSellerPlus_RebuildRules>
+  <AutoSellerPlus_SettingsUnavailable>Auto Seller settlement settings could not be opened. See Player.log for details.</AutoSellerPlus_SettingsUnavailable>
 </LanguageData>
