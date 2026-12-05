@@ -82,30 +82,30 @@ Build.bat
 
 ### 4.2 11개 맵 동작 기본값
 
-- 사용자 설정은 AutoSellerPlusSettings.MapBehaviourDefaults에 ASMapComp 멤버 이름을 키로 저장합니다.
+- 사용자 설정은 AutoSellerPlusSettings.MapBehaviourDefaults에 옵션 ID(Stacktoggle 등)를 키로 저장하고, 적용 시 해당 ID에 연결한 ASMapComp 멤버에 씁니다.
 - 대상 UI 항목: Stacktoggle, AIToggle, Allowpartial, IncludeUnavailable, Repitition, Prefered, WardenSet, HasPermits, IncEqip, IncInv, AltShop.
 - Repitition은 숫자형으로 처리하며 나머지 항목은 bool 체크박스로 표시합니다.
 - 멤버는 ASMapComp의 public/private instance field 및 읽기/쓰기 property에서 이름 별칭으로 탐색합니다. 이 방식으로 upstream 어셈블리의 private 멤버 이름에 직접 컴파일 의존성을 만들지 않습니다.
 - 새 ASMapComp(Map) 생성자 Postfix에서 사용자 기본값을 적용합니다. 기존 세이브의 ASMapComp는 이후 정상 Scribe 로딩이 저장된 값을 복구해야 하므로 사용자 기본값이 기존 설정을 덮어쓰지 않는 구조입니다.
 - Auto Seller 버전의 멤버 이름이 별칭에 맞지 않으면 해당 항목은 UI에 연결 불가로 표시되고 로그에 경고합니다. 로그의 Resolved X/11 값과 연결 목록을 먼저 확인합니다.
 - DefaultShareSettlementSettings는 별도로 ASGameComp.sharedcomp 생성 기본값을 제어합니다.
-### 4.2 규칙 행 라벨
+### 4.3 규칙 행 라벨
 
 `AutoSellerPlusRuleRowLabelPatch`는 `RuleRowUI.DrawRow`의 `object.ToString()` 호출을 `GetRuleDisplayLabel`로 바꿉니다. 대상이 `ASRule`이면 원래 이름 뒤에 `SellCount`와 `BuyPoint`를 `N0`/InvariantCulture 형식으로 추가합니다.
 
-### 4.3 정착지 설정 공유 기본값
+### 4.4 정착지 설정 공유 기본값
 
 `AutoSellerPlusSettings.DefaultShareSettlementSettings`는 모드 설정에 저장됩니다. `AutoSellerPlusSettlementSettingsDefaultPatch`가 `ASGameComp(Game)` 생성자 뒤에 이 기본값을 적용합니다. 의도는 저장 데이터가 없는 새 컴포넌트의 기본값을 제공하는 것입니다. 기존 세이브에서 Scribe가 읽어온 `sharedcomp`가 이 기본값보다 우선하는지 런타임 회귀 테스트를 유지해야 합니다.
 
 1.2.12 UI 배치:
 
-- `AutoSellerPlusSettings.Draw(Rect inRect)`는 `contentY = inRect.y + 42f`를 사용합니다.
-- 체크박스 높이는 30px입니다.
-- 설명은 체크박스 아래 `contentY + 32f`부터 그립니다.
-- 모든 컨트롤의 x 위치/너비도 전달된 `inRect`를 기준으로 합니다.
-- 창 제목 영역과 겹치던 문제를 막기 위한 42px 상단 여백입니다. 여백을 조정할 때 실제 모드 옵션 창에서 제목과의 간격을 확인합니다.
+- `AutoSellerPlusSettings.Draw(Rect inRect)`는 `AutoSellerPlusMapBehaviourDefaults.Draw`에 렌더링을 위임합니다.
+- 스크롤 영역은 전달된 `inRect.y + 42f`에서 시작해 창 제목 아래에 배치됩니다.
+- 내용 높이는 11개 항목과 설명을 포함하도록 계산합니다.
+- 반복 횟수는 숫자 입력칸, 나머지 맵 동작 항목은 체크박스로 표시합니다.
+- 실제 옵션 창에서 긴 목록의 스크롤과 제목 겹침 여부를 확인해야 합니다.
 
-### 4.4 카테고리 데이터 정리
+### 4.5 카테고리 데이터 정리
 
 `RWAutoSellCategoryCleanupPatch`는 Auto Seller 어셈블리의 특정 `ExposeData` 경로 및 `ASCatListBox` 메서드 전후에서 정리 함수를 실행합니다. 이름이 카테고리 관련이고 요소 형식이 `ThingCategoryDef` 또는 문자열인 리스트만 검사합니다. 모든 `ASRule`, 일반 필터 또는 프리셋 규칙을 삭제하는 코드가 아닙니다. 탐색은 Auto Seller 소유 객체를 제한된 깊이로 진행해야 하며 게임 Def DB 전체를 순회하도록 확장하지 않습니다.
 
