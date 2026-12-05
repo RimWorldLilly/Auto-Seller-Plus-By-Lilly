@@ -6,6 +6,7 @@ v1.2.9
 - Always draw the list panel, leaving it empty instead of replacing the window with a no-rules message.
 - Run Auto Seller Plus recovery initialization even when the Auto Seller filter library has not reported itself initialized.
 - Add fallback UI diagnostics and localization.
+- Downgrade the expected Dynamic Trade duplicate-binding notice to a one-time information log instead of a warning.
 
 ----------------------------------------
 
