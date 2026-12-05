@@ -32,5 +32,5 @@ Auto Seller의 규칙 프리셋 저장·불러오기, 판매/구매 기준 표�
     <li>Supes.AutoSeller.Core</li>
     <li>brrainz.harmony</li>
   </loadAfter>
-  <modVersion>1.2.10</modVersion>
+  <modVersion>1.2.11</modVersion>
 </ModMetaData>
