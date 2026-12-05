@@ -142,7 +142,7 @@ Auto Seller Plus의 복구 패치:
 
 - `CreateFallbackRuleTypeBar()`가 예약 값 `int.MaxValue`를 사용하는 가상 규칙 탭을 생성하고 선택합니다.
 - `DoWindowContents`는 Auto Seller 초기화 플래그와 `waitinit`에 관계없이 정착지 탭, 규칙 탭, 툴바, 목록 영역을 계속 렌더링합니다.
-- 활성 `IRuleComp`가 없을 때도 규칙 생성/저장/불러오기/가져오기 버튼은 보이지만 비활성입니다. 대상 데이터 구성 요소 없이 실행할 수 없기 때문입니다.
+- 활성 `IRuleComp`가 없으면 `ASMapComp`를 자동 생성합니다. 생성에 성공하면 규칙 생성/저장/불러오기/가져오기 버튼을 정상 활성화합니다. 생성이 실패해도 새 규칙 버튼은 클릭 가능하며 컴포넌트 생성 및 편집 창 열기를 다시 시도합니다. 저장/불러오기/가져오기는 대상 컴포넌트가 없는 경우에만 비활성화됩니다.
 - 정착지 설정 버튼은 `ASDialog_Behaviour(Map)`를 리플렉션으로 생성하여 열도록 시도합니다.
 - `규칙 다시 검색` 버튼은 원본 `RefreshCurrent`를 리플렉션으로 호출하지 않고 `AutoSellerPlusSettlementRuleTabsPatch.Rebuild`를 직접 호출합니다.
 - 지도에 `ASMapComp`가 없고 다른 `IRuleComp`도 없으면 `EnsureDefaultRuleComponent`가 `ASMapComp(Map)` 생성자를 리플렉션으로 호출해 인스턴스를 `map.components`에 추가하고, `MapGenerated()` 콜백을 실행합니다. 이후 규칙 생성/가져오기/프리셋 버튼은 생성된 컴포넌트를 대상으로 활성화됩니다.
