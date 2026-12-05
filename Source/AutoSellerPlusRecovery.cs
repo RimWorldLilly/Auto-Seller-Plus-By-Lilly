@@ -276,7 +276,9 @@ internal static class AutoSellerPlusSettlementRuleTabsPatch
             {
                 Log.Warning(
                     $"[Auto Seller Plus] Settlement tile {map.Tile} has no registered Auto Seller rule components. " +
-                    $"Available rule types: {baseRules.Count}.");
+                    $"Available rule types: {baseRules.Count} " +
+                    $"({string.Join(", ", baseRules.Select(type => type.FullName))}); " +
+                    $"ASMapComp present: {map.GetComponent<ASMapComp>() != null}.");
             }
 
             Log.Message(
