@@ -11,10 +11,12 @@ namespace AutoSellerPlusByLilly;
 /// ASMod.KnownModbinds(). Its generic window scan also finds the private
 /// List<Tradeable> field and creates a second, incompatible entry with
 /// PostOpen/FillMainRect hooks enabled.
-/// 
+///
 /// The generic entry can ask Harmony to patch a missing declared PostOpen
 /// override (the dedicated entry explicitly disables that hook). Disable
 /// only the generic entry; leave the dedicated compatibility entry enabled.
+/// Also guard other auto-detected windows whose declared PostOpen override
+/// does not exist, because Auto Seller's PatchWhitelist does not null-check it.
 /// </summary>
 [HarmonyPatch(
     typeof(WindowFieldContainer),
@@ -35,22 +37,36 @@ internal static class AutoSellerPlusDynamicTradeBindingFix
             return;
         }
 
-        if (!string.Equals(
+        // A null FieldInfo is used by Auto Seller's dedicated KnownModbinds entry.
+        // Do not change that compatibility entry.
+        if (string.Equals(
                 windowType.FullName,
                 DynamicTradeWindowType,
-                StringComparison.Ordinal) ||
-            detectedTradeableField == null)
+                StringComparison.Ordinal))
         {
+            __instance.WhiteListed = false;
+
+            Log.Warning(
+                "[Auto Seller Plus] Disabled duplicate generic Auto Seller binding for " +
+                $"{DynamicTradeWindowType}.{detectedTradeableField.Name}; " +
+                "the dedicated KnownModbinds entry remains responsible for this window.");
             return;
         }
 
-        // This is the generic auto-detected entry. The special KnownModbinds
-        // entry passes a null FieldInfo and therefore remains whitelisted.
-        __instance.WhiteListed = false;
+        // Auto Seller calls GetMethod("PostOpen", DeclaredOnly | Public | Instance)
+        // and passes the result to Harmony without checking for null. If a generic
+        // trade window has no declared public override, leave that hook disabled.
+        MethodInfo? declaredPostOpen = windowType.GetMethod(
+            "PostOpen",
+            BindingFlags.DeclaredOnly | BindingFlags.Instance | BindingFlags.Public);
 
-        Log.Warning(
-            "[Auto Seller Plus] Disabled duplicate generic Auto Seller binding for " +
-            $"{DynamicTradeWindowType}.{detectedTradeableField.Name}; " +
-            "the dedicated KnownModbinds entry remains responsible for this window.");
+        if (declaredPostOpen == null && __instance.dopostopen)
+        {
+            __instance.dopostopen = false;
+            Log.Warning(
+                "[Auto Seller Plus] Disabled Auto Seller PostOpen hook because the " +
+                $"auto-detected window has no declared public override: {windowType.FullName} " +
+                $"(field: {detectedTradeableField.Name}).");
+        }
     }
 }
