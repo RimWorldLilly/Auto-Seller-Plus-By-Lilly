@@ -113,6 +113,55 @@ internal static class AutoSellerPlusWindowAccess
         return Find.Maps.FirstOrDefault(candidate => candidate.Tile == colonyBar.CurrentTile);
     }
 
+
+    internal static Window? CreateImportWindow(IRuleComp ruleComp)
+    {
+        Type? dialogType = AppDomain.CurrentDomain.GetAssemblies()
+            .Select(assembly => assembly.GetTypes().FirstOrDefault(type => type.Name == "ASDialog_Import"))
+            .FirstOrDefault(type => type != null);
+
+        if (dialogType == null)
+        {
+            Log.Warning("[Auto Seller Plus] Auto Seller import dialog type was not found.");
+            return null;
+        }
+
+        ConstructorInfo? constructor = dialogType.GetConstructors(
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .FirstOrDefault(candidate =>
+            {
+                ParameterInfo[] parameters = candidate.GetParameters();
+                return parameters.Length == 1 &&
+                       parameters[0].ParameterType.IsInstanceOfType(ruleComp);
+            });
+
+        if (constructor == null)
+        {
+            Log.Warning("[Auto Seller Plus] Auto Seller import dialog constructor was not found.");
+            return null;
+        }
+
+        return constructor.Invoke(new object[] { ruleComp }) as Window;
+    }
+
+    internal static Texture2D? GetChainTexture()
+    {
+        Type? texturesType = AppDomain.CurrentDomain.GetAssemblies()
+            .Select(assembly => assembly.GetTypes().FirstOrDefault(type => type.Name == "ASTextures"))
+            .FirstOrDefault(type => type != null);
+        FieldInfo? chainField = texturesType?.GetField(
+            "Chain",
+            BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+        if (chainField == null)
+        {
+            return null;
+        }
+
+        object? owner = chainField.IsStatic ? null : Activator.CreateInstance(texturesType!);
+        return chainField.GetValue(owner) as Texture2D;
+    }
+
     internal static void ShowNoRulesMessage(Rect inRect)
     {
         Widgets.Label(
@@ -462,7 +511,11 @@ internal static class AutoSellerPlusSafeTopButtonBarPatch
                 true,
                 null))
         {
-            Find.WindowStack.Add(new ASDialog_Import(ruleComp));
+            Window? importWindow = AutoSellerPlusWindowAccess.CreateImportWindow(ruleComp);
+            if (importWindow != null)
+            {
+                Find.WindowStack.Add(importWindow);
+            }
         }
 
         if (ruleComp.ChainsAllowed &&
