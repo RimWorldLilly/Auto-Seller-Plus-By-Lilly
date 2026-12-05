@@ -114,11 +114,35 @@ internal static class AutoSellerPlusWindowAccess
     }
 
 
+    private static Type? FindTypeByName(string typeName)
+    {
+        foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            try
+            {
+                Type? match = assembly.GetTypes().FirstOrDefault(type => type.Name == typeName);
+                if (match != null)
+                {
+                    return match;
+                }
+            }
+            catch (ReflectionTypeLoadException exception)
+            {
+                Type? match = exception.Types
+                    .FirstOrDefault(type => type != null && type.Name == typeName);
+                if (match != null)
+                {
+                    return match;
+                }
+            }
+        }
+
+        return null;
+    }
+
     internal static Window? CreateImportWindow(IRuleComp ruleComp)
     {
-        Type? dialogType = AppDomain.CurrentDomain.GetAssemblies()
-            .Select(assembly => assembly.GetTypes().FirstOrDefault(type => type.Name == "ASDialog_Import"))
-            .FirstOrDefault(type => type != null);
+        Type? dialogType = FindTypeByName("ASDialog_Import");
 
         if (dialogType == null)
         {
@@ -146,9 +170,7 @@ internal static class AutoSellerPlusWindowAccess
 
     internal static Texture2D? GetChainTexture()
     {
-        Type? texturesType = AppDomain.CurrentDomain.GetAssemblies()
-            .Select(assembly => assembly.GetTypes().FirstOrDefault(type => type.Name == "ASTextures"))
-            .FirstOrDefault(type => type != null);
+        Type? texturesType = FindTypeByName("ASTextures");
         FieldInfo? chainField = texturesType?.GetField(
             "Chain",
             BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
