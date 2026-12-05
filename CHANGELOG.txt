@@ -1,3 +1,11 @@
+v1.2.15
+
+- Match the preset load dialog to the save dialog's 680×560 window size and shared vertical layout.
+- Align the overwrite checkbox, saved-preset heading, scroll list, row height, and bottom cancel button with the save dialog.
+- Keep preset selection as an immediate load action and retain the existing replace/append option.
+
+----------------------------------------
+
 v1.2.14
 
 - Match the original Auto Seller behaviour dialog order: post-fraction check, shared rule set, then repetition.
