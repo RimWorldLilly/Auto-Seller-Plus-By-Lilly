@@ -107,7 +107,9 @@ internal static class AutoSellerPlusWindowAccess
         if (ColonyField.GetValue(instance) is not ASTabBar colonyBar ||
             colonyBar.CurrentIndex == -1)
         {
-            return null;
+            // Even if the settlement tab collection failed to initialize,
+            // keep the settings button usable for the currently viewed map.
+            return Find.CurrentMap;
         }
 
         return Find.Maps.FirstOrDefault(candidate => candidate.Tile == colonyBar.CurrentTile);
