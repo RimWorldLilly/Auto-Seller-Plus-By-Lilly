@@ -1,3 +1,12 @@
+v1.2.8
+
+- Restore the built-in ASMapComp trading tab when it exists on a settlement but is missing from Auto Seller's registered rule-type list.
+- Keep available rule lists and settlement action/options buttons visible when only some rule components are missing.
+- Build the active rule list before drawing the top button bar so rule preset controls can render on the first frame.
+- Expand diagnostics to include the registered rule types and whether ASMapComp exists on the selected map.
+
+----------------------------------------
+
 v1.2.7
 
 - Build rule tabs from components present on the selected settlement only.
