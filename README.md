@@ -69,7 +69,7 @@ RimWorld by Ludeon Studios/
 1. 모드 버전이 1.2.9인지 확인합니다.
 2. 기존 세이브에서 Auto Seller 창을 다시 열어 봅니다.
 3. 화면에 `Initialising`이 표시되면 Auto Seller 필터 라이브러리의 초기화가 끝나지 않은 상태입니다.
-4. `현재 정착지에 사용할 수 있는 자동 판매 규칙이 없습니다.`가 표시되면 선택된 지도에서 등록된 규칙 구성 요소와 기본 `ASMapComp`를 모두 찾지 못한 상태일 수 있습니다. 기존 규칙이 저장된 세이브라면 `Rebuilt Auto Seller rule tabs` 로그에서 등록 유형 목록과 `ASMapComp present` 값을 확인합니다.
+4. 1.2.9에서는 규칙 구성 요소가 없어도 상단 툴바와 빈 목록 영역이 표시되어야 합니다. `규칙 다시 검색`을 눌러도 목록이 복구되지 않으면 `No usable rule components for settlement` 경고의 등록 유형 목록과 `ASMapComp present` 값을 확인합니다.
 5. 창 그리기 오류 안내가 표시되면 `Player.log`에서 아래 로그를 확인합니다.
 
 주요 로그 문자열:
