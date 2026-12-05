@@ -1183,11 +1183,11 @@ internal static class AutoSellerPlusMapBehaviourDefaults
         AutoSellerPlusSettings settings,
         ASMapComp? currentComp)
     {
-        bool value = TryReadCurrentValue(member, currentComp, out object? currentValue) &&
-                     currentValue is bool currentBool
-            ? currentBool
-            : TryGetStoredBoolean(settings, option, out bool storedValue)
-                ? storedValue
+        bool value = TryGetStoredBoolean(settings, option, out bool storedValue)
+            ? storedValue
+            : TryReadCurrentValue(member, currentComp, out object? currentValue) &&
+              currentValue is bool currentBool
+                ? currentBool
                 : bool.Parse(option.DefaultValue);
 
         bool originalValue = value;
