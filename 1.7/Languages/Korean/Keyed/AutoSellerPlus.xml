@@ -25,4 +25,8 @@
   <AutoSellerPlus_DeleteTitle>프리셋 삭제</AutoSellerPlus_DeleteTitle>
   <AutoSellerPlus_DeleteConfirm>"{0}" 프리셋을 삭제할까요? 삭제한 파일은 복구할 수 없습니다.</AutoSellerPlus_DeleteConfirm>
   <AutoSellerPlus_DeleteFailed>프리셋을 삭제하지 못했습니다. 로그를 확인하세요.</AutoSellerPlus_DeleteFailed>
+  <AutoSellerPlus_SettingsCategory>오토 셀러 플러스</AutoSellerPlus_SettingsCategory>
+  <AutoSellerPlus_DefaultShareSettlementSettings>맵 동작: 정착지 설정 공유 기본값</AutoSellerPlus_DefaultShareSettlementSettings>
+  <AutoSellerPlus_DefaultShareSettlementSettingsDesc>저장된 설정값이 있으면 해당 값이 우선합니다. 새 세이브 또는 저장값이 없는 세이브에서만 기본값으로 적용됩니다.</AutoSellerPlus_DefaultShareSettlementSettingsDesc>
+  <AutoSellerPlus_NoAvailableRulesForSettlement>현재 정착지에 사용할 수 있는 자동 판매 규칙이 없습니다.</AutoSellerPlus_NoAvailableRulesForSettlement>
 </LanguageData>
