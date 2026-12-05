@@ -6,9 +6,17 @@
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
-  <description>Adds named presets for Auto Seller rules so you can save and reuse different automatic-selling configurations.
+  <description>Extends Auto Seller with named rule presets, sell/buy threshold labels, settlement setting defaults, and recovery safeguards for saved games after mod-list changes.
 
-Auto Seller의 판매 규칙을 이름 있는 프리셋으로 저장하고, 서로 다른 자동 판매 구성을 빠르게 다시 사용할 수 있습니다.</description>
+Features:
+- Save, overwrite, delete, and load Auto Seller rule presets.
+- Append presets to existing rules or replace the current rule list.
+- Show sell counts and buy thresholds with thousands separators.
+- Configure the default for sharing settlement settings.
+- Rebuild Auto Seller tabs for the selected settlement and log drawing failures.
+- Clean stale Auto Seller category references and diagnose trade-window binding failures.
+
+Auto Seller의 규칙 프리셋 저장·불러오기, 판매/구매 기준 표시, 정착지 설정 기본값, 모드 목록 변경 후 기존 세이브의 창 복구 기능을 제공합니다.</description>
   <modDependencies>
     <li>
       <packageId>Supes.AutoSeller.Core</packageId>
