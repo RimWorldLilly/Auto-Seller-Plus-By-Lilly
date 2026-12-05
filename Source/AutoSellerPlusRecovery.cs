@@ -1076,7 +1076,12 @@ internal static class AutoSellerPlusMapBehaviourDefaults
         float rowHeight = 32f;
         float contentHeight = 28f + 30f + 52f + options.Length * rowHeight + 8f;
 
-        var viewRect = new Rect(inRect.x, inRect.y, inRect.width, inRect.height);
+        const float topPadding = 42f;
+        var viewRect = new Rect(
+            inRect.x,
+            inRect.y + topPadding,
+            inRect.width,
+            Math.Max(0f, inRect.height - topPadding));
         var contentRect = new Rect(0f, 0f, width, contentHeight);
         Widgets.BeginScrollView(viewRect, ref scrollPosition, contentRect);
 
