@@ -76,6 +76,38 @@ internal static class AutoSellerPlusWindowAccess
             method);
     }
 
+    internal static List<Type> GetRuleTypes(Map map)
+    {
+        List<Type> ruleTypes =
+            ASLibMod.GetSingleton?.GetBaseRules?.Distinct().ToList()
+            ?? new List<Type>();
+
+        // ASMapComp owns Auto Seller's normal settlement trading rules. Keep it
+        // available even if a changed mod list caused the shared rule registry
+        // to omit its type.
+        if (map.GetComponent<ASMapComp>() != null &&
+            !ruleTypes.Contains(typeof(ASMapComp)))
+        {
+            ruleTypes.Add(typeof(ASMapComp));
+            Log.Warning(
+                $"[Auto Seller Plus] Restored the built-in ASMapComp rule tab for settlement tile {map.Tile}; " +
+                "it was missing from Auto Seller's registered rule types.");
+        }
+
+        return ruleTypes;
+    }
+
+    internal static Map? GetSelectedMap(MainTabWindow_AutoSell instance)
+    {
+        if (ColonyField.GetValue(instance) is not ASTabBar colonyBar ||
+            colonyBar.CurrentIndex == -1)
+        {
+            return null;
+        }
+
+        return Find.Maps.FirstOrDefault(candidate => candidate.Tile == colonyBar.CurrentTile);
+    }
+
     internal static void ShowNoRulesMessage(Rect inRect)
     {
         Widgets.Label(
@@ -200,7 +232,7 @@ internal static class AutoSellerPlusSettlementRuleTabsPatch
                 return false;
             }
 
-            List<Type> baseRules = ASLibMod.GetSingleton?.GetBaseRules ?? new List<Type>();
+            List<Type> baseRules = AutoSellerPlusWindowAccess.GetRuleTypes(map);
             var ruleTabs = new List<(int Priority, int OriginalIndex, ASTab Tab)>();
 
             for (int index = 0; index < baseRules.Count; index++)
@@ -249,7 +281,8 @@ internal static class AutoSellerPlusSettlementRuleTabsPatch
 
             Log.Message(
                 $"[Auto Seller Plus] Rebuilt Auto Seller rule tabs for settlement tile {map.Tile}: " +
-                $"{orderedTabs.Length}/{baseRules.Count} components.");
+                $"{orderedTabs.Length}/{baseRules.Count} available registered components. " +
+                $"Types: {string.Join(", ", orderedTabs.Select(entry => entry.Tab.Label))}.");
         }
         catch (Exception exception)
         {
@@ -284,11 +317,7 @@ internal static class AutoSellerPlusSafeChangeListPatch
             }
 
             int ruleIndex = ruleBar.CurrentIndex;
-            List<Type> baseRules = ASLibMod.GetSingleton?.GetBaseRules ?? new List<Type>();
-
-            if (colonyBar.CurrentIndex == -1 ||
-                ruleIndex < 0 ||
-                ruleIndex >= baseRules.Count)
+            if (colonyBar.CurrentIndex == -1 || ruleIndex < 0)
             {
                 AutoSellerPlusWindowAccess.MainListField.SetValue(__instance, null);
                 return false;
@@ -301,7 +330,14 @@ internal static class AutoSellerPlusSafeChangeListPatch
                 return false;
             }
 
-            IRuleComp? comp = map.GetComponent(baseRules[ruleIndex]) as IRuleComp;
+            List<Type> ruleTypes = AutoSellerPlusWindowAccess.GetRuleTypes(map);
+            if (ruleIndex >= ruleTypes.Count)
+            {
+                AutoSellerPlusWindowAccess.MainListField.SetValue(__instance, null);
+                return false;
+            }
+
+            IRuleComp? comp = map.GetComponent(ruleTypes[ruleIndex]) as IRuleComp;
             AutoSellerPlusWindowAccess.MainListField.SetValue(
                 __instance,
                 comp == null ? null : new ASMainTabList(comp, map));
@@ -312,6 +348,123 @@ internal static class AutoSellerPlusSafeChangeListPatch
             Log.Warning($"Auto Seller Plus could not select the current settlement's rule list: {exception}");
         }
 
+        return false;
+    }
+}
+
+/// <summary>
+/// Draw Auto Seller's action/options buttons using the same settlement-specific
+/// rule-type lookup as the repaired tab list. This also supports the fallback
+/// ASMapComp tab when the rule registry omitted it after a mod-list change.
+/// </summary>
+[HarmonyPatch(typeof(MainTabWindow_AutoSell), nameof(MainTabWindow_AutoSell.TopButtonBar))]
+internal static class AutoSellerPlusSafeTopButtonBarPatch
+{
+    [HarmonyPrefix]
+    private static bool Prefix(
+        MainTabWindow_AutoSell __instance,
+        Rect inRect,
+        ref float __result)
+    {
+        Rect createRect = new(
+            inRect.x + 10f,
+            inRect.y,
+            MainTabWindow_AutoSell.ButtonSize.x,
+            MainTabWindow_AutoSell.ButtonSize.y);
+        Rect chainRect = new(
+            inRect.x + 10f,
+            createRect.yMax + 10f,
+            30f,
+            30f);
+        Rect additionalRect = new(
+            createRect.xMax + 10f,
+            createRect.y,
+            MainTabWindow_AutoSell.ButtonSize.x,
+            MainTabWindow_AutoSell.ButtonSize.y);
+
+        Text.Font = GameFont.Small;
+        GUI.color = Color.white;
+
+        Map? map = AutoSellerPlusWindowAccess.GetSelectedMap(__instance);
+        if (map == null ||
+            AutoSellerPlusWindowAccess.RuleTypeBarField.GetValue(__instance) is not ASTabBar ruleBar ||
+            ruleBar.CurrentIndex < 0)
+        {
+            __result = createRect.yMax;
+            return false;
+        }
+
+        List<Type> ruleTypes = AutoSellerPlusWindowAccess.GetRuleTypes(map);
+        int ruleIndex = ruleBar.CurrentIndex;
+        if (ruleIndex < 0 ||
+            ruleIndex >= ruleTypes.Count ||
+            map.GetComponent(ruleTypes[ruleIndex]) is not IRuleComp ruleComp)
+        {
+            __result = chainRect.yMax;
+            return false;
+        }
+
+        if (Widgets.ButtonText(
+                createRect,
+                "RWAutoSell.CreateRuleShort".Translate(),
+                true,
+                true,
+                true,
+                null))
+        {
+            ASLibMod.SetActive<IRuleComp>(ruleComp);
+            Find.WindowStack.Add(new ASRuleNodesDialog(map, ruleComp, false));
+        }
+
+        if (ruleComp.AdditonalName != string.Empty &&
+            Widgets.ButtonText(additionalRect, ruleComp.AdditonalName, true, true, true, null))
+        {
+            Window? additionalWindow = ruleComp.AdditionalWindow();
+            if (additionalWindow != null)
+            {
+                Find.WindowStack.Add(additionalWindow);
+            }
+        }
+
+        Rect optionRect = new(
+            inRect.xMax - MainTabWindow_AutoSell.ButtonSize.x,
+            inRect.y,
+            MainTabWindow_AutoSell.ButtonSize.x,
+            MainTabWindow_AutoSell.ButtonSize.y);
+        Rect importRect = new(
+            optionRect.x - MainTabWindow_AutoSell.ButtonSize.x - 10f,
+            inRect.y,
+            MainTabWindow_AutoSell.ButtonSize.x,
+            MainTabWindow_AutoSell.ButtonSize.y);
+
+        if (ruleComp.OptionName != string.Empty &&
+            Widgets.ButtonText(optionRect, ruleComp.OptionName, true, true, true, null))
+        {
+            Window? optionsWindow = ruleComp.OptionsWindow();
+            if (optionsWindow != null)
+            {
+                Find.WindowStack.Add(optionsWindow);
+            }
+        }
+
+        if (Widgets.ButtonText(
+                importRect,
+                "RWAutoSell.Import".Translate(),
+                true,
+                true,
+                true,
+                null))
+        {
+            Find.WindowStack.Add(new ASDialog_Import(ruleComp));
+        }
+
+        if (ruleComp.ChainsAllowed &&
+            Widgets.ButtonImage(chainRect, ASTextures.Chain, true, null))
+        {
+            Find.WindowStack.Add(new ASRuleNodesDialog(map, ruleComp, true));
+        }
+
+        __result = chainRect.yMax;
         return false;
     }
 }
@@ -402,14 +555,24 @@ internal static class AutoSellerPlusSafeWindowContentsPatch
                 return false;
             }
 
-            List<Type> baseRules = ASLibMod.GetSingleton?.GetBaseRules ?? new List<Type>();
+            List<Type> ruleTypes = AutoSellerPlusWindowAccess.GetRuleTypes(map);
             int ruleIndex = ruleTypeBar.CurrentIndex;
-            if (ruleIndex < 0 || ruleIndex >= baseRules.Count ||
-                map.GetComponent(baseRules[ruleIndex]) is not IRuleComp ruleComp)
+            if (ruleIndex < 0 || ruleIndex >= ruleTypes.Count ||
+                map.GetComponent(ruleTypes[ruleIndex]) is not IRuleComp ruleComp)
             {
                 AutoSellerPlusWindowAccess.ShowNoRulesMessage(
                     new Rect(inRect.x, ruleBottom + 5f, inRect.width, inRect.height - ruleBottom - 5f));
                 return false;
+            }
+
+            // Build the selected list before drawing the top bar. The preset
+            // buttons are a postfix on TopButtonBar and need this list to exist.
+            ASMainTabList? mainList =
+                AutoSellerPlusWindowAccess.MainListField.GetValue(__instance) as ASMainTabList;
+            if (mainList == null || mainList.RootComp != ruleComp)
+            {
+                mainList = new ASMainTabList(ruleComp, map);
+                AutoSellerPlusWindowAccess.MainListField.SetValue(__instance, mainList);
             }
 
             Rect buttonRect = new(
@@ -418,14 +581,6 @@ internal static class AutoSellerPlusSafeWindowContentsPatch
                 inRect.width,
                 MainTabWindow_AutoSell.ButtonSize.y);
             float buttonBottom = __instance.TopButtonBar(buttonRect);
-
-            ASMainTabList? mainList =
-                AutoSellerPlusWindowAccess.MainListField.GetValue(__instance) as ASMainTabList;
-            if (mainList == null || mainList.RootComp != ruleComp)
-            {
-                mainList = new ASMainTabList(ruleComp, map);
-                AutoSellerPlusWindowAccess.MainListField.SetValue(__instance, mainList);
-            }
 
             Rect contentRect = new(
                 0f,
