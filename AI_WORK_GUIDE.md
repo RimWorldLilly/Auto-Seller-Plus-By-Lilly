@@ -134,6 +134,22 @@ Auto Seller Plus의 복구 패치:
 
 탭 개수가 0이면 로그에 출력된 등록 유형과 `ASMapComp present` 값을 함께 확인합니다. 기존 규칙이 저장된 세이브에서 `ASMapComp present: true`인데 탭 수가 0이면 복구 코드가 놓친 유형/인덱스 문제가 있는 것이므로, 저장된 규칙을 초기화하거나 삭제하지 말고 로그와 `Map.GetComponent` 결과를 먼저 조사합니다. `ASMapComp present: false`라면 선택 지도의 맵 구성 요소 또는 세이브 로딩 상태를 조사합니다.
 
+### 5.1 규칙 구성 요소가 전혀 없는 정착지의 fallback UI (1.2.9)
+
+1.2.8까지는 규칙 탭을 하나도 만들지 못했을 때 빈 `RuleTypeBar`를 만들고, `DoWindowContents`가 `CurrentIndex == -1`을 확인하면 바로 종료했습니다. 그 결과 정착지 설정/상단 버튼/목록 영역까지 함께 사라져 '현재 정착지에 사용할 수 있는 자동 규칙이 없습니다.'만 표시됐습니다.
+
+1.2.9에서는 이 조기 종료 흐름을 제거했습니다.
+
+- `CreateFallbackRuleTypeBar()`가 예약 값 `int.MaxValue`를 사용하는 가상 규칙 탭을 생성하고 선택합니다.
+- `DoWindowContents`는 Auto Seller 초기화 플래그와 `waitinit`에 관계없이 정착지 탭, 규칙 탭, 툴바, 목록 영역을 계속 렌더링합니다.
+- 활성 `IRuleComp`가 없을 때도 규칙 생성/저장/불러오기/가져오기 버튼은 보이지만 비활성입니다. 대상 데이터 구성 요소 없이 실행할 수 없기 때문입니다.
+- 정착지 설정 버튼은 `ASDialog_Behaviour(Map)`를 리플렉션으로 생성하여 열도록 시도합니다.
+- `규칙 다시 검색` 버튼은 `RefreshCurrent`를 다시 호출하여, 초기화 후 구성 요소가 사용 가능해진 경우 실제 탭/목록을 다시 구성합니다.
+- 규칙 구성 요소가 없으면 목록 영역은 안내 문구로 덮지 않고 빈 영역으로 남습니다.
+- 복구 실패 로그 접두어는 `[Auto Seller Plus] Auto Seller fallback UI rendering failed`입니다.
+
+중요: 이 UI 복구는 존재하지 않는 규칙 구성 요소나 저장 데이터를 임의로 생성하지 않습니다. 기존 저장 규칙이 실제로 어느 Scribe 노드에 저장되었는지는 런타임 컴포넌트/세이브 구조를 별도로 진단해야 합니다.
+
 ## 6. Auto Seller 창 바인딩 및 Dynamic Trade Interface
 
 Auto Seller는 거래 창을 리플렉션으로 검색하여 `WindowFieldContainer` 항목을 생성합니다. Dynamic Trade Interface 창은 Auto Seller의 `KnownModbinds()`에서도 별도로 등록됩니다.
@@ -162,9 +178,10 @@ Auto Seller 필터 라이브러리가 `Log.Message("ASBindFail")`을 기록할 �
 
 ## 8. 현재 알려진 상태
 
-- 현재 메타데이터 버전은 1.2.8입니다.
+- 현재 메타데이터 버전은 1.2.9입니다.
 - 1.2.7에는 선택 정착지별 규칙 탭 재구성, 그리기 중 목록 복구, 렌더링 예외 안내 및 초기화 상태 로그가 포함됩니다.
 - 1.2.8에는 `ASMapComp` 기본 거래 탭 fallback, 부분 규칙 누락 시 남은 목록/상단 버튼 유지, 목록 생성 후 상단 버튼 그리기, 등록 유형 진단이 포함됩니다.
+- 1.2.9에는 규칙 구성 요소가 전혀 없을 때도 정착지/가상 규칙 탭, 툴바, 빈 목록 영역, 설정 열기 시도 및 수동 재검색 버튼을 유지하는 fallback UI가 포함됩니다.
 - Dynamic Trade Interface의 중복 일반 등록을 차단하는 경고가 기록된 것은 수정 코드가 해당 일반 등록 항목을 발견했다는 뜻입니다. Auto Seller 초기화 전체 성공을 증명하지는 않습니다.
 - 이 저장소 변경 내용은 실제 사용자의 로컬 RimWorld 환경에서 빌드·실행 검증되었다고 확인되지 않았습니다. 다음 작업자는 반드시 빌드와 런타임 테스트 결과를 따로 기록해야 합니다.
 
