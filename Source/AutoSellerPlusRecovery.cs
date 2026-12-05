@@ -744,12 +744,47 @@ internal static class AutoSellerPlusSafeTopButtonBarPatch
             buttonHeight);
 
         bool previousEnabled = GUI.enabled;
+
+        // Keep creation clickable even if the first recovery attempt failed.
+        // Clicking retries component creation and opens the original rule editor.
+        GUI.enabled = previousEnabled && map != null;
+        bool createClicked = Widgets.ButtonText(
+            createRect,
+            "RWAutoSell.CreateRuleShort".Translate());
+        GUI.enabled = previousEnabled;
+
         GUI.enabled = false;
-        Widgets.ButtonText(createRect, "RWAutoSell.CreateRuleShort".Translate());
         Widgets.ButtonText(saveRect, Translator.Translate("AutoSellerPlus_SaveRules"));
         Widgets.ButtonText(loadRect, Translator.Translate("AutoSellerPlus_LoadRules"));
         Widgets.ButtonText(importRectFallback, "RWAutoSell.Import".Translate());
         GUI.enabled = previousEnabled;
+
+        if (createClicked && map != null)
+        {
+            ASMapComp? createComp = AutoSellerPlusWindowAccess.EnsureDefaultRuleComponent(map);
+            if (createComp != null)
+            {
+                AutoSellerPlusWindowAccess.RequestRuleTabRebuild(__instance);
+                try
+                {
+                    ASLibMod.SetActive<IRuleComp>(createComp);
+                    Find.WindowStack.Add(new ASRuleNodesDialog(map, createComp, false));
+                }
+                catch (Exception exception)
+                {
+                    Log.Error($"[Auto Seller Plus] Could not open the new-rule editor: {exception}");
+                    Messages.Message(
+                        Translator.Translate("AutoSellerPlus_CreateRuleUnavailable").ToString(),
+                        MessageTypeDefOf.RejectInput);
+                }
+            }
+            else
+            {
+                Messages.Message(
+                    Translator.Translate("AutoSellerPlus_CreateRuleUnavailable").ToString(),
+                    MessageTypeDefOf.RejectInput);
+            }
+        }
 
         GUI.enabled = previousEnabled && map != null;
         bool settingsClicked = Widgets.ButtonText(
