@@ -32,4 +32,5 @@
   <AutoSellerPlus_WindowRenderError>The Auto Seller window could not be rendered. Check Player.log for details.</AutoSellerPlus_WindowRenderError>
   <AutoSellerPlus_RebuildRules>Re-scan rules</AutoSellerPlus_RebuildRules>
   <AutoSellerPlus_SettingsUnavailable>Auto Seller settlement settings could not be opened. See Player.log for details.</AutoSellerPlus_SettingsUnavailable>
+  <AutoSellerPlus_CreateRuleUnavailable>Could not initialize the settlement's rule component. See Player.log for details.</AutoSellerPlus_CreateRuleUnavailable>
 </LanguageData>
