@@ -1,3 +1,11 @@
+v1.2.16
+
+- Display preset names and last-modified dates as text in the load dialog, matching the save dialog.
+- Add separate Load and Delete buttons to each preset row.
+- Confirm preset deletion, refresh the list after deletion, and keep the existing replace/append setting.
+
+----------------------------------------
+
 v1.2.15
 
 - Match the preset load dialog to the save dialog's 680×560 window size and shared vertical layout.
