@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
   <name>Auto Seller Plus By Lilly</name>
   <packageId>lilly.autosellerplus</packageId>
@@ -54,5 +54,5 @@ Auto Seller에 규칙 프리셋 관리, 규칙 기준 표시, 정착지 설정 �
     <li>Supes.AutoSeller.Core</li>
     <li>brrainz.harmony</li>
   </loadAfter>
-  <modVersion>1.2.17</modVersion>
+  <modVersion>1.2.173</modVersion>
 </ModMetaData>
