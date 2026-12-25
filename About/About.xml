@@ -42,6 +42,16 @@ Auto Seller에 규칙 프리셋 관리, 규칙 기준 표시, 정착지 설정 �
 주의:
 기본 ASMapComp가 누락된 경우 새 빈 구성 요소가 생성될 수 있습니다. 기존 세이브의 다른 위치에 저장된 규칙 데이터까지 자동 복구되거나 이전된다는 의미는 아닙니다.
 
+[저작권 및 라이선스]
+저작권자: Copyright (C) 2026 Lilly
+라이선스: GNU General Public License v3.0 only (GPL-3.0-only)
+라이선스 전문: https://github.com/RimWorldLilly/Auto-Seller-Plus-By-Lilly/blob/main/LICENSE
+
+[Copyright &amp; License]
+Copyright holder: Copyright (C) 2026 Lilly
+License: GNU General Public License v3.0 only (GPL-3.0-only)
+Full license text: https://github.com/RimWorldLilly/Auto-Seller-Plus-By-Lilly/blob/main/LICENSE
+
 More details &amp; source code: https://github.com/RimWorldLilly/Auto-Seller-Plus-By-Lilly#readme</description>
   <modDependencies>
     <li>
@@ -57,5 +67,5 @@ More details &amp; source code: https://github.com/RimWorldLilly/Auto-Seller-Plu
     <li>Supes.AutoSeller.Core</li>
     <li>brrainz.harmony</li>
   </loadAfter>
-  <modVersion IgnoreIfNoMatchingField="True">1.2.177</modVersion>
+  <modVersion IgnoreIfNoMatchingField="True">1.2.178</modVersion>
 </ModMetaData>
